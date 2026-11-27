@@ -207,6 +207,16 @@ export default function ItemDetalhe() {
                 <Garantia ate={item.garantia_ate} />
               </Campo>
             )}
+            {bemPermanente && (
+              <Campo rotulo="Nº empenho">
+                {item.numero_empenho || "—"}
+              </Campo>
+            )}
+            {bemPermanente && (
+              <Campo rotulo="Processo administrativo">
+                {item.processo_administrativo || "—"}
+              </Campo>
+            )}
             {(item.atributos ?? [])
               .slice()
               .sort(

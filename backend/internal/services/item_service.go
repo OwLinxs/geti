@@ -70,6 +70,9 @@ type EntradaItem struct {
 	Valor             *float64
 	GarantiaAte       *time.Time
 	Reservavel        bool
+	// Compra pública (bens permanentes), opcionais.
+	NumeroEmpenho          string
+	ProcessoAdministrativo string
 	// CadastradoPorID é o usuário autenticado que registrou o item. Vem do
 	// contexto da requisição (nunca do corpo), por segurança de autoria.
 	CadastradoPorID *uint
@@ -108,6 +111,9 @@ func (s *ItemService) Criar(in EntradaItem) (*models.Item, error) {
 		GarantiaAte:       in.GarantiaAte,
 		Reservavel:        in.Reservavel,
 		CadastradoPorID:   in.CadastradoPorID,
+
+		NumeroEmpenho:          strings.TrimSpace(in.NumeroEmpenho),
+		ProcessoAdministrativo: strings.TrimSpace(in.ProcessoAdministrativo),
 	}
 	// Bens permanentes têm controle unitário, inclusive antes do tombamento.
 	if !categoria.Consumivel && item.Quantidade == 0 {
@@ -228,6 +234,8 @@ func (s *ItemService) Atualizar(id uint, in EntradaItem) (*models.Item, error) {
 	item.ResponsavelID = in.ResponsavelID
 	item.DataAquisicao = in.DataAquisicao
 	item.Valor = in.Valor
+	item.NumeroEmpenho = strings.TrimSpace(in.NumeroEmpenho)
+	item.ProcessoAdministrativo = strings.TrimSpace(in.ProcessoAdministrativo)
 	// Se a data de garantia mudou, rearma o alerta de vencimento.
 	if !mesmaData(item.GarantiaAte, in.GarantiaAte) {
 		item.GarantiaAte = in.GarantiaAte

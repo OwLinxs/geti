@@ -65,6 +65,8 @@ interface FormState {
   data_aquisicao: string;
   valor: string;
   garantia_ate: string;
+  numero_empenho: string;
+  processo_administrativo: string;
   reservavel: boolean;
 }
 
@@ -84,6 +86,8 @@ function estadoInicial(item: Item | null): FormState {
     data_aquisicao: isoParaDateInput(item?.data_aquisicao),
     valor: item?.valor != null ? String(item.valor) : "",
     garantia_ate: isoParaDateInput(item?.garantia_ate),
+    numero_empenho: item?.numero_empenho ?? "",
+    processo_administrativo: item?.processo_administrativo ?? "",
     reservavel: item?.reservavel ?? false,
   };
 }
@@ -198,6 +202,11 @@ export function ItemForm({
       data_aquisicao: dateInputParaISO(form.data_aquisicao),
       valor: form.valor ? Number(form.valor) : null,
       garantia_ate: dateInputParaISO(form.garantia_ate),
+      // Compra pública: só enviados para patrimoniados; consumível limpa.
+      numero_empenho: ehConsumivel ? null : form.numero_empenho.trim() || null,
+      processo_administrativo: ehConsumivel
+        ? null
+        : form.processo_administrativo.trim() || null,
       reservavel: form.reservavel,
       // Envia todos os campos da categoria (vazios inclusos: limpam o valor).
       atributos: campos.map((c) => ({
@@ -500,6 +509,32 @@ export function ItemForm({
               </FormField>
             )}
           </div>
+
+          {!ehConsumivel && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField label="Nº do empenho" htmlFor="numero_empenho">
+                <Input
+                  id="numero_empenho"
+                  value={form.numero_empenho}
+                  onChange={(e) => set("numero_empenho", e.target.value)}
+                  placeholder="Ex.: 2024NE000123"
+                />
+              </FormField>
+              <FormField
+                label="Processo administrativo"
+                htmlFor="processo_administrativo"
+              >
+                <Input
+                  id="processo_administrativo"
+                  value={form.processo_administrativo}
+                  onChange={(e) =>
+                    set("processo_administrativo", e.target.value)
+                  }
+                  placeholder="Ex.: 1234/2024"
+                />
+              </FormField>
+            </div>
+          )}
 
           {!ehConsumivel && (
             <div className="flex items-center justify-between rounded-md border border-border px-3 py-2">

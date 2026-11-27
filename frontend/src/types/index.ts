@@ -123,6 +123,10 @@ export interface Item extends Base {
   data_aquisicao?: string | null;
   valor?: number | null;
   garantia_ate?: string | null;
+  numero_empenho?: string;
+  processo_administrativo?: string;
+  cadastrado_por_id?: number | null;
+  cadastrado_por?: Usuario | null;
   baixado: boolean;
   data_baixa?: string | null;
   motivo_baixa?: string;
@@ -489,6 +493,8 @@ export interface ItemPayload {
   data_aquisicao?: string | null;
   valor?: number | null;
   garantia_ate?: string | null;
+  numero_empenho?: string | null;
+  processo_administrativo?: string | null;
   reservavel?: boolean;
   atributos?: AtributoPayload[];
 }

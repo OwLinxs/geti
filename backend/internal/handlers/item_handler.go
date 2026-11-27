@@ -23,22 +23,24 @@ func NewItemHandler(svc *services.ItemService, movSvc *services.MovimentacaoServ
 }
 
 type itemRequest struct {
-	Descricao         string                   `json:"descricao"`
-	CategoriaID       uint                     `json:"categoria_id"`
-	NumeroPatrimonio  *string                  `json:"numero_patrimonio"`
-	NumeroSerie       *string                  `json:"numero_serie"`
-	Marca             string                   `json:"marca"`
-	Modelo            string                   `json:"modelo"`
-	EstadoConservacao models.EstadoConservacao `json:"estado_conservacao"`
-	Quantidade        int                      `json:"quantidade"`
-	EstoqueMinimo     int                      `json:"estoque_minimo"`
-	SetorID           *uint                    `json:"setor_id"`
-	ResponsavelID     *uint                    `json:"responsavel_id"`
-	DataAquisicao     *time.Time               `json:"data_aquisicao"`
-	Valor             *float64                 `json:"valor"`
-	GarantiaAte       *time.Time               `json:"garantia_ate"`
-	Reservavel        bool                     `json:"reservavel"`
-	Atributos         []atributoRequest        `json:"atributos"`
+	Descricao              string                   `json:"descricao"`
+	CategoriaID            uint                     `json:"categoria_id"`
+	NumeroPatrimonio       *string                  `json:"numero_patrimonio"`
+	NumeroSerie            *string                  `json:"numero_serie"`
+	Marca                  string                   `json:"marca"`
+	Modelo                 string                   `json:"modelo"`
+	EstadoConservacao      models.EstadoConservacao `json:"estado_conservacao"`
+	Quantidade             int                      `json:"quantidade"`
+	EstoqueMinimo          int                      `json:"estoque_minimo"`
+	SetorID                *uint                    `json:"setor_id"`
+	ResponsavelID          *uint                    `json:"responsavel_id"`
+	DataAquisicao          *time.Time               `json:"data_aquisicao"`
+	Valor                  *float64                 `json:"valor"`
+	GarantiaAte            *time.Time               `json:"garantia_ate"`
+	Reservavel             bool                     `json:"reservavel"`
+	NumeroEmpenho          string                   `json:"numero_empenho"`
+	ProcessoAdministrativo string                   `json:"processo_administrativo"`
+	Atributos              []atributoRequest        `json:"atributos"`
 }
 
 type atributoRequest struct {
@@ -74,6 +76,9 @@ func (r itemRequest) toEntrada() services.EntradaItem {
 		GarantiaAte:       r.GarantiaAte,
 		Reservavel:        r.Reservavel,
 		Atributos:         atributos,
+
+		NumeroEmpenho:          r.NumeroEmpenho,
+		ProcessoAdministrativo: r.ProcessoAdministrativo,
 	}
 }
 

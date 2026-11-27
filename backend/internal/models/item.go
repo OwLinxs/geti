@@ -70,6 +70,12 @@ type Item struct {
 	DataAquisicao *time.Time `json:"data_aquisicao,omitempty"`
 	Valor         *float64   `json:"valor,omitempty"`
 
+	// Compra pública (bens permanentes): número do empenho e do processo
+	// administrativo que originou a aquisição. Opcionais; só fazem sentido para
+	// patrimoniados, não para consumíveis.
+	NumeroEmpenho          string `gorm:"size:40" json:"numero_empenho,omitempty"`
+	ProcessoAdministrativo string `gorm:"size:60" json:"processo_administrativo,omitempty"`
+
 	// Garantia: data de término (opcional). Dispara alerta de vencimento.
 	GarantiaAte *time.Time `gorm:"index" json:"garantia_ate,omitempty"`
 	// Controle interno do alerta de garantia (evita notificação repetida). É
