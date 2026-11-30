@@ -20,18 +20,19 @@ import { MovimentacaoForm } from "@/components/MovimentacaoForm";
 import { TermoForm } from "@/components/TermoForm";
 import { CarregandoTela } from "@/components/ui/spinner";
 import { itensApi } from "@/services/api";
-import { mensagemErro } from "@/services/api/client";
+import { mensagemErro, apiOrigin } from "@/services/api/client";
 import { useToast } from "@/components/ui/toast";
 import { useReferencias } from "@/hooks/useReferencias";
 import { formatarData, formatarDataHora, formatarMoeda } from "@/lib/format";
 import { codigoInterno } from "@/lib/patrimonio";
 import { cn } from "@/lib/utils";
 import QRCode from "qrcode";
-import { QrCode, Printer } from "lucide-react";
+import { QrCode, Printer, ImagePlus, Trash2 } from "lucide-react";
 import type {
   EventoTimeline,
   Item,
   ItemAtributo,
+  ItemFoto,
   Movimentacao,
   TipoMovimentacao,
 } from "@/types";
@@ -44,6 +45,7 @@ export default function ItemDetalhe() {
   const { categorias, setores, servidores } = useReferencias();
 
   const [item, setItem] = React.useState<Item | null>(null);
+  const [fotos, setFotos] = React.useState<ItemFoto[]>([]);
   const [historico, setHistorico] = React.useState<Movimentacao[]>([]);
   const [timeline, setTimeline] = React.useState<EventoTimeline[]>([]);
   const [abaHist, setAbaHist] = React.useState<"timeline" | "mov">("timeline");
@@ -55,6 +57,8 @@ export default function ItemDetalhe() {
     TipoMovimentacao | undefined
   >(undefined);
   const [termoAberto, setTermoAberto] = React.useState(false);
+  const [enviandoFoto, setEnviandoFoto] = React.useState(false);
+  const inputFotoRef = React.useRef<HTMLInputElement>(null);
 
   // Abre a movimentação, opcionalmente já com um tipo pré-selecionado (ex.:
   // "Adicionar estoque" abre com entrada por compra).
@@ -87,9 +91,53 @@ export default function ItemDetalhe() {
       .timeline(itemId)
       .then((tl) => setTimeline(tl ?? []))
       .catch(() => setTimeline([]));
+    itensApi
+      .fotos(itemId)
+      .then((fs) => setFotos(fs ?? []))
+      .catch(() => setFotos([]));
   }, [itemId, toast]);
 
   React.useEffect(carregar, [carregar]);
+
+  // Envia uma ou mais fotos selecionadas (sequencial, para registrar o autor de
+  // cada uma e dar erro claro por arquivo).
+  async function enviarFotos(e: React.ChangeEvent<HTMLInputElement>) {
+    const arquivos = Array.from(e.target.files ?? []);
+    e.target.value = ""; // permite reenviar o mesmo arquivo depois
+    if (arquivos.length === 0) return;
+    setEnviandoFoto(true);
+    try {
+      for (const arq of arquivos) {
+        await itensApi.adicionarFoto(itemId, arq);
+      }
+      const atualizadas = await itensApi.fotos(itemId);
+      setFotos(atualizadas ?? []);
+      toast({ titulo: "Foto(s) anexada(s).", variant: "success" });
+    } catch (err) {
+      toast({
+        titulo: "Não foi possível anexar a foto",
+        descricao: mensagemErro(err),
+        variant: "destructive",
+      });
+    } finally {
+      setEnviandoFoto(false);
+    }
+  }
+
+  async function removerFoto(fotoId: number) {
+    if (!window.confirm("Remover esta foto?")) return;
+    try {
+      await itensApi.excluirFoto(itemId, fotoId);
+      setFotos((fs) => fs.filter((f) => f.id !== fotoId));
+      toast({ titulo: "Foto removida.", variant: "success" });
+    } catch (err) {
+      toast({
+        titulo: "Não foi possível remover a foto",
+        descricao: mensagemErro(err),
+        variant: "destructive",
+      });
+    }
+  }
 
   if (carregando) return <CarregandoTela texto="Carregando item..." />;
   if (!item)
@@ -260,6 +308,52 @@ export default function ItemDetalhe() {
             )}
           </CardContent>
         </Card>
+
+        <Card className="lg:col-span-3">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
+            <CardTitle className="text-base">
+              Fotos {fotos.length > 0 && `(${fotos.length})`}
+            </CardTitle>
+            <div>
+              <input
+                ref={inputFotoRef}
+                type="file"
+                accept="image/*,application/pdf"
+                multiple
+                capture="environment"
+                className="hidden"
+                onChange={enviarFotos}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={enviandoFoto}
+                onClick={() => inputFotoRef.current?.click()}
+              >
+                <ImagePlus className="h-4 w-4" />
+                {enviandoFoto ? "Enviando..." : "Adicionar foto"}
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {fotos.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                Nenhuma foto. Use "Adicionar foto" para registrar o equipamento
+                (ex.: foto do tombamento).
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                {fotos.map((f) => (
+                  <FotoCartao
+                    key={f.id}
+                    foto={f}
+                    onRemover={() => removerFoto(f.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {bemPermanente && <EtiquetaQR item={item} />}
@@ -301,6 +395,52 @@ export default function ItemDetalhe() {
         onFechar={() => setTermoAberto(false)}
         onEmitido={() => setTermoAberto(false)}
       />
+    </div>
+  );
+}
+
+// FotoCartao mostra a miniatura (ou um cartão de PDF) com botão de remover. A
+// imagem vem por URL assinada (HMAC); clicar abre o arquivo em tamanho real.
+function FotoCartao({
+  foto,
+  onRemover,
+}: {
+  foto: ItemFoto;
+  onRemover: () => void;
+}) {
+  const href = `${apiOrigin}${foto.url}`;
+  const ehImagem = foto.tipo.startsWith("image/");
+  return (
+    <div className="group relative overflow-hidden rounded-md border border-border bg-muted/30">
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={foto.legenda || foto.nome}
+        className="block aspect-square"
+      >
+        {ehImagem ? (
+          <img
+            src={href}
+            alt={foto.legenda || foto.nome}
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-1 p-2 text-center text-xs text-muted-foreground">
+            <span className="font-medium">PDF</span>
+            <span className="line-clamp-2 break-all">{foto.nome}</span>
+          </div>
+        )}
+      </a>
+      <button
+        type="button"
+        onClick={onRemover}
+        title="Remover foto"
+        className="absolute right-1 top-1 rounded bg-black/60 p-1 text-white opacity-0 transition-opacity hover:bg-red-600 group-hover:opacity-100"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
     </div>
   );
 }

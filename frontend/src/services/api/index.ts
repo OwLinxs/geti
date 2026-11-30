@@ -12,6 +12,7 @@ import type {
   CategoriaChamadoPayload,
   ConfigChamados,
   EventoTimeline,
+  ItemFoto,
   Notificacao,
   RespostaRapida,
   RespostaRapidaPayload,
@@ -333,6 +334,22 @@ export const itensApi = {
     api
       .patch<Item>(`/itens/${id}/reservavel`, { reservavel })
       .then((r) => r.data),
+
+  // Fotos do item (ex.: foto do tombamento).
+  fotos: (id: number) =>
+    api.get<ItemFoto[]>(`/itens/${id}/fotos`).then((r) => r.data),
+  adicionarFoto: (id: number, arquivo: File, legenda?: string) => {
+    const form = new FormData();
+    form.append("arquivo", arquivo);
+    if (legenda) form.append("legenda", legenda);
+    return api
+      .post<ItemFoto>(`/itens/${id}/fotos`, form, {
+        headers: { "Content-Type": "multipart/form-data" },
+      })
+      .then((r) => r.data);
+  },
+  excluirFoto: (id: number, fotoId: number) =>
+    api.delete(`/itens/${id}/fotos/${fotoId}`).then(() => undefined),
 };
 
 // ===== Movimentações =====

@@ -134,6 +134,18 @@ export interface Item extends Base {
   atributos?: ItemAtributo[] | null;
 }
 
+export interface ItemFoto extends Base {
+  item_id: number;
+  nome: string;
+  tipo: string;
+  tamanho: number;
+  legenda?: string;
+  cadastrado_por_id?: number | null;
+  cadastrado_por?: Usuario | null;
+  // URL assinada (HMAC) para exibir/baixar a foto. Relativa à origem da API.
+  url: string;
+}
+
 export interface Movimentacao extends Base {
   item_id: number;
   item?: Item | null;

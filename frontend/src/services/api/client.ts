@@ -23,6 +23,10 @@ export function clearToken() {
 // Em produção, defina VITE_API_BASE_URL com a URL pública da API.
 const baseURL = `${import.meta.env.VITE_API_BASE_URL ?? ""}/api/v1`;
 
+// Origem da API (sem /api/v1), para montar URLs públicas assinadas como as de
+// mídia (/midia-item/...), usadas direto em <img src>.
+export const apiOrigin = import.meta.env.VITE_API_BASE_URL ?? "";
+
 export const api: AxiosInstance = axios.create({
   baseURL,
   headers: { "Content-Type": "application/json" },

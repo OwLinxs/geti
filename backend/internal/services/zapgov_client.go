@@ -24,6 +24,15 @@ func AssinaturaMidia(secret string, osID, msgID uint) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
+// AssinaturaFotoItem assina o par (itemID,fotoID) para servir a foto do item por
+// link assinado (HMAC), sem expor o caminho direto em disco. Prefixo "item:"
+// isola do espaço de assinaturas de anexos de mensagem.
+func AssinaturaFotoItem(secret string, itemID, fotoID uint) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte("item:" + strconv.FormatUint(uint64(itemID), 10) + ":" + strconv.FormatUint(uint64(fotoID), 10)))
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
 // ErrJanelaFechada indica que a janela de 24h do WhatsApp está fechada: o envio
 // de texto livre foi recusado e é preciso usar um template aprovado.
 var ErrJanelaFechada = errors.New("janela de 24h fechada")

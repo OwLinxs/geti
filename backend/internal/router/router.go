@@ -59,6 +59,9 @@ func Setup(cfg *config.Config, ct *container.Container) *gin.Engine {
 	// Mídia pública assinada dos anexos (o ZapGov busca o arquivo que o técnico
 	// enviou). Sem login; protegida por assinatura HMAC no parâmetro ?sig=.
 	r.GET("/midia/:osId/:msgId", ct.MidiaHandler.Servir)
+	// Foto de item por link assinado (público, sem login) — path distinto para
+	// não colidir com a rota de mídia de mensagens.
+	r.GET("/midia-item/:id/:fotoId", ct.ItemFotoHandler.Servir)
 
 	// Rotas autenticadas.
 	auth := api.Group("")
@@ -196,6 +199,10 @@ func registrarItens(g *gin.RouterGroup, ct *container.Container) {
 	i.GET("/:id", ct.ItemHandler.BuscarPorID)
 	i.GET("/:id/historico", ct.ItemHandler.Historico)
 	i.GET("/:id/timeline", ct.ItemHandler.Timeline)
+	// Fotos do item (ex.: foto do tombamento).
+	i.GET("/:id/fotos", ct.ItemFotoHandler.Listar)
+	i.POST("/:id/fotos", ct.ItemFotoHandler.Upload)
+	i.DELETE("/:id/fotos/:fotoId", ct.ItemFotoHandler.Excluir)
 	// Cadastro/edição: operador e administrador.
 	i.POST("", ct.ItemHandler.Criar)
 	i.PUT("/:id", ct.ItemHandler.Atualizar)

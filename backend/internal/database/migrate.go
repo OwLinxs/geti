@@ -24,6 +24,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&models.Servidor{},
 		&models.Item{},
 		&models.ItemAtributo{},
+		&models.ItemFoto{},
 		&models.Movimentacao{},
 		&models.TermoResponsabilidade{},
 		&models.RegistroAuditoria{},

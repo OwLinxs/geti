@@ -51,6 +51,7 @@ type Container struct {
 	SetorHandler            *handlers.SetorHandler
 	ServidorHandler         *handlers.ServidorHandler
 	ItemHandler             *handlers.ItemHandler
+	ItemFotoHandler         *handlers.ItemFotoHandler
 	MovimentacaoHandler     *handlers.MovimentacaoHandler
 	TermoHandler            *handlers.TermoHandler
 	RelatorioHandler        *handlers.RelatorioHandler
@@ -105,6 +106,8 @@ func New(cfg *config.Config, db *gorm.DB) *Container {
 	inventarioSvc := services.NewInventarioService(itemRepo, categoriaRepo, campoCategoriaRepo, setorRepo)
 	setorSvc := services.NewSetorService(setorRepo)
 	servidorSvc := services.NewServidorService(servidorRepo, setorRepo)
+	itemFotoRepo := repositories.NewItemFotoRepository(db)
+	itemFotoSvc := services.NewItemFotoService(itemFotoRepo, itemRepo, cfg)
 	itemSvc := services.NewItemService(itemRepo, categoriaRepo, setorRepo, servidorRepo, movRepo, termoRepo)
 	// Linha do tempo do item depende das OS (injeção opcional via setter).
 	itemSvc.DefinirOrdemServicoRepo(ordemServicoRepo)
@@ -181,6 +184,7 @@ func New(cfg *config.Config, db *gorm.DB) *Container {
 		SetorHandler:            handlers.NewSetorHandler(setorSvc),
 		ServidorHandler:         handlers.NewServidorHandler(servidorSvc),
 		ItemHandler:             handlers.NewItemHandler(itemSvc, movSvc),
+		ItemFotoHandler:         handlers.NewItemFotoHandler(itemFotoSvc, cfg.JWTSecret),
 		MovimentacaoHandler:     handlers.NewMovimentacaoHandler(movSvc),
 		TermoHandler:            handlers.NewTermoHandler(termoSvc),
 		RelatorioHandler:        handlers.NewRelatorioHandler(relatorioSvc),
