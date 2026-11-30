@@ -13,7 +13,7 @@ import (
 
 // FiltroItem agrupa os critérios de busca/filtragem de itens.
 type FiltroItem struct {
-	Texto           string // busca por descrição, patrimônio, série, marca, modelo
+	Texto           string // busca por descrição, patrimônio, série, marca, modelo, empenho, processo
 	CategoriaID     *uint
 	SetorID         *uint
 	ResponsavelID   *uint
@@ -112,8 +112,8 @@ func (r *itemRepository) Listar(f FiltroItem) ([]models.Item, int64, error) {
 			// LOWER(...) para busca case-insensitive portável (SQLite e PostgreSQL).
 			like := "%" + strings.ToLower(f.Texto) + "%"
 			q = q.Where(
-				"LOWER(descricao) LIKE ? OR LOWER(numero_patrimonio) LIKE ? OR LOWER(numero_serie) LIKE ? OR LOWER(marca) LIKE ? OR LOWER(modelo) LIKE ?",
-				like, like, like, like, like,
+				"LOWER(descricao) LIKE ? OR LOWER(numero_patrimonio) LIKE ? OR LOWER(numero_serie) LIKE ? OR LOWER(marca) LIKE ? OR LOWER(modelo) LIKE ? OR LOWER(numero_empenho) LIKE ? OR LOWER(processo_administrativo) LIKE ?",
+				like, like, like, like, like, like, like,
 			)
 		}
 	}

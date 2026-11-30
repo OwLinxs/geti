@@ -258,7 +258,7 @@ export default function ItensLista({ tipo }: { tipo: "consumo" | "patrimonio" })
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9"
-              placeholder={ehPatrimonio ? "Buscar por descrição, código TI, patrimônio, série..." : "Buscar material por descrição..."}
+              placeholder={ehPatrimonio ? "Buscar por descrição, código TI, patrimônio, série, empenho, processo..." : "Buscar material por descrição..."}
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
             />
