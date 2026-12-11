@@ -605,9 +605,11 @@ export const permissoesApi = {
 
 // ===== Auditoria (admin) =====
 export interface FiltroAuditoria {
+  q?: string;
   usuario_id?: number;
   recurso?: string;
   acao?: string;
+  resultado?: "sucesso" | "falha";
   de?: string;
   ate?: string;
   pagina?: number;

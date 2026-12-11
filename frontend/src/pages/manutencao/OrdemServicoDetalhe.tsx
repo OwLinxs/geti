@@ -224,8 +224,9 @@ export default function OrdemServicoDetalhe() {
       setOs(atualizada);
       toast({ titulo: "Status atualizado.", variant: "success" });
     } catch (err) {
-      // Ao iniciar o atendimento o backend exige diagnóstico, departamento,
-      // técnico e categoria. Lista os campos que faltam no toast.
+      // O backend exige campos conforme a transição: ao iniciar o atendimento
+      // (diagnóstico, departamento, técnico, categoria) e ao concluir (solução
+      // aplicada). Lista os campos que faltam no toast.
       const campos = camposInvalidos(err);
       const descricao = campos
         ? Object.values(campos).join(" ")

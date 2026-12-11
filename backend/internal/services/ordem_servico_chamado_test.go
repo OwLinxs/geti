@@ -121,6 +121,9 @@ func TestAvaliarSomenteConcluido(t *testing.T) {
 	if _, err := a.osSvc.Avaliar(os.ID, 5, "ok"); err == nil {
 		t.Fatal("avaliar chamado não concluído deveria falhar")
 	}
+	// Concluir agora exige a solução aplicada preenchida.
+	a.db.Model(&models.OrdemServico{}).Where("id = ?", os.ID).
+		Update("solucao_aplicada", "resolvido")
 	if _, err := a.osSvc.DefinirStatus(os.ID, models.OSConcluida); err != nil {
 		t.Fatalf("concluir: %v", err)
 	}
@@ -142,7 +145,11 @@ func TestReabrirSomenteConcluido(t *testing.T) {
 	if _, err := a.osSvc.Reabrir(os.ID, "x"); err == nil {
 		t.Fatal("reabrir chamado aberto deveria falhar")
 	}
-	_, _ = a.osSvc.DefinirStatus(os.ID, models.OSConcluida)
+	a.db.Model(&models.OrdemServico{}).Where("id = ?", os.ID).
+		Update("solucao_aplicada", "resolvido")
+	if _, err := a.osSvc.DefinirStatus(os.ID, models.OSConcluida); err != nil {
+		t.Fatalf("concluir: %v", err)
+	}
 	re, err := a.osSvc.Reabrir(os.ID, "voltou")
 	if err != nil {
 		t.Fatalf("reabrir: %v", err)

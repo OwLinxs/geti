@@ -1,5 +1,5 @@
 import * as React from "react";
-import { X } from "lucide-react";
+import { X, Search } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +40,12 @@ const RECURSOS = [
   "setor",
   "movimentacao",
   "termo",
+  "ordem de serviço",
+  "reserva",
+  "artigo",
+  "fornecedor",
+  "contrato",
+  "categoria de chamado",
 ];
 
 const ACOES = [
@@ -51,6 +57,15 @@ const ACOES = [
   "importou",
   "redefiniu senha",
   "alterou acesso",
+  "alterou status",
+  "atualizou checklist",
+  "emitiu documento",
+  "enviou mensagem",
+];
+
+const RESULTADOS = [
+  { valor: "sucesso", rotulo: "Sucesso" },
+  { valor: "falha", rotulo: "Falha" },
 ];
 
 export default function Auditoria() {
@@ -60,16 +75,31 @@ export default function Auditoria() {
   const [pagina, setPagina] = React.useState(1);
   const [carregando, setCarregando] = React.useState(true);
 
+  const [texto, setTexto] = React.useState("");
+  const [busca, setBusca] = React.useState("");
   const [recurso, setRecurso] = React.useState<string>(TODOS);
   const [acao, setAcao] = React.useState<string>(TODOS);
+  const [resultado, setResultado] = React.useState<string>(TODOS);
   const [de, setDe] = React.useState("");
   const [ate, setAte] = React.useState("");
+
+  // Debounce da busca textual.
+  React.useEffect(() => {
+    const t = setTimeout(() => {
+      setBusca(texto);
+      setPagina(1);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [texto]);
 
   const carregar = React.useCallback(() => {
     setCarregando(true);
     const filtro: FiltroAuditoria = {
+      q: busca || undefined,
       recurso: recurso !== TODOS ? recurso : undefined,
       acao: acao !== TODOS ? acao : undefined,
+      resultado:
+        resultado === "sucesso" || resultado === "falha" ? resultado : undefined,
       de: de || undefined,
       ate: ate || undefined,
       pagina,
@@ -89,16 +119,25 @@ export default function Auditoria() {
         })
       )
       .finally(() => setCarregando(false));
-  }, [recurso, acao, de, ate, pagina, toast]);
+  }, [busca, recurso, acao, resultado, de, ate, pagina, toast]);
 
   React.useEffect(carregar, [carregar]);
 
   const totalPaginas = Math.max(1, Math.ceil(total / TAMANHO));
-  const temFiltro = recurso !== TODOS || acao !== TODOS || de || ate;
+  const temFiltro =
+    !!busca ||
+    recurso !== TODOS ||
+    acao !== TODOS ||
+    resultado !== TODOS ||
+    !!de ||
+    !!ate;
 
   function limpar() {
+    setTexto("");
+    setBusca("");
     setRecurso(TODOS);
     setAcao(TODOS);
+    setResultado(TODOS);
     setDe("");
     setAte("");
     setPagina(1);
@@ -113,6 +152,18 @@ export default function Auditoria() {
 
       <Card className="mb-4">
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-end">
+          <FormField label="Busca" className="sm:w-64 sm:flex-1">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Usuário, detalhe, caminho, IP ou #id..."
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+              />
+            </div>
+          </FormField>
+
           <FormField label="Recurso" className="sm:w-48">
             <Select
               value={recurso}
@@ -151,6 +202,28 @@ export default function Auditoria() {
                 {ACOES.map((a) => (
                   <SelectItem key={a} value={a}>
                     {a}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+
+          <FormField label="Resultado" className="sm:w-40">
+            <Select
+              value={resultado}
+              onValueChange={(v) => {
+                setResultado(v);
+                setPagina(1);
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={TODOS}>Todos</SelectItem>
+                {RESULTADOS.map((r) => (
+                  <SelectItem key={r.valor} value={r.valor}>
+                    {r.rotulo}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -205,6 +278,7 @@ export default function Auditoria() {
                   <TableHead>Ação</TableHead>
                   <TableHead>Recurso</TableHead>
                   <TableHead>Detalhe</TableHead>
+                  <TableHead className="w-20">Status</TableHead>
                   <TableHead className="w-28">IP</TableHead>
                 </TableRow>
               </TableHeader>
@@ -225,7 +299,18 @@ export default function Auditoria() {
                       {r.recurso_id ? ` #${r.recurso_id}` : ""}
                     </TableCell>
                     <TableCell className="max-w-[280px] truncate text-sm text-muted-foreground">
-                      {r.detalhe || `${r.metodo ?? ""} ${r.caminho ?? ""}`.trim()}
+                      <span title={`${r.metodo ?? ""} ${r.caminho ?? ""}`.trim()}>
+                        {r.detalhe ||
+                          `${r.metodo ?? ""} ${r.caminho ?? ""}`.trim() ||
+                          "—"}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      {r.status ? (
+                        <Badge variant={corStatus(r.status)}>{r.status}</Badge>
+                      ) : (
+                        <span className="text-sm text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {r.ip || "—"}
@@ -271,4 +356,9 @@ function corAcao(r: RegistroAuditoria): "default" | "destructive" | "secondary" 
   if (r.acao === "login" && r.status !== 200) return "destructive";
   if (r.acao === "excluiu") return "destructive";
   return "secondary";
+}
+
+// corStatus colore o status HTTP: 2xx neutro, erro (>=400) vermelho.
+function corStatus(status: number): "default" | "destructive" | "secondary" {
+  return status >= 400 ? "destructive" : "secondary";
 }

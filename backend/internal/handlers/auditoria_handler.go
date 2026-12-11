@@ -22,9 +22,11 @@ func NewAuditoriaHandler(svc *services.AuditoriaService) *AuditoriaHandler {
 // pagina, tamanho.
 func (h *AuditoriaHandler) Listar(c *gin.Context) {
 	f := repositories.FiltroAuditoria{
+		Texto:     c.Query("q"),
 		UsuarioID: queryUint(c, "usuario_id"),
 		Recurso:   c.Query("recurso"),
 		Acao:      c.Query("acao"),
+		Resultado: c.Query("resultado"),
 		De:        parseDataQuery(c.Query("de"), false),
 		Ate:       parseDataQuery(c.Query("ate"), true),
 		Pagina:    queryInt(c, "pagina", 1),

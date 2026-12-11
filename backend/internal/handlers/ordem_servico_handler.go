@@ -58,6 +58,8 @@ func (h *OrdemServicoHandler) Criar(c *gin.Context) {
 	}
 	entrada := req.toEntrada()
 	entrada.AbertoPorID, _ = middlewares.UsuarioIDDoContexto(c)
+	// Abertura manual pela equipe exige os campos completos.
+	entrada.ExigirCompletos = true
 
 	os, err := h.svc.Criar(entrada)
 	if err != nil {

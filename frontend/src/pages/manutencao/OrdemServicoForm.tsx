@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { FormField } from "@/components/FormField";
 import { Spinner } from "@/components/ui/spinner";
 import { categoriasChamadoApi, ordensServicoApi } from "@/services/api";
@@ -92,6 +93,17 @@ export function OrdemServicoForm({
     return usuarioAtual ? [usuarioAtual] : [];
   }, [tecnicos, usuarioAtual]);
 
+  // Opções do solicitante (combobox com busca por nome/matrícula).
+  const opcoesSolicitante = React.useMemo<ComboboxOption[]>(
+    () =>
+      servidores.map((s) => ({
+        value: String(s.id),
+        label: `${s.nome} (${s.matricula})`,
+        busca: `${s.nome} ${s.matricula}`,
+      })),
+    [servidores]
+  );
+
   React.useEffect(() => {
     if (!aberto) return;
     categoriasChamadoApi
@@ -130,7 +142,9 @@ export function OrdemServicoForm({
       setTecnicoId(
         tecnicos.length === 0 && usuarioAtual ? String(usuarioAtual.id) : SEM
       );
-      setAvancado(false);
+      // Abertura manual exige categoria/técnico/departamento/solicitante →
+      // já abre a seção para o usuário preencher.
+      setAvancado(true);
     }
     setErros({});
   }, [aberto, ordem, tecnicos.length, usuarioAtual]);
@@ -144,8 +158,22 @@ export function OrdemServicoForm({
       novos.item_id = "Selecione o item do inventário.";
     if (origem === "externa" && !equipDescricao.trim())
       novos.equipamento = "Descreva a máquina externa.";
+    // Abertura (não edição): categoria, técnico, departamento e solicitante
+    // passam a ser obrigatórios.
+    if (!ordem) {
+      if (categoriaId === SEM)
+        novos.categoria_chamado_id = "Selecione a categoria do chamado.";
+      if (tecnicoId === SEM)
+        novos.tecnico_id = "Atribua o técnico responsável.";
+      if (setorId === SEM)
+        novos.setor_id = "Informe o departamento de origem.";
+      if (solicitanteId === SEM)
+        novos.solicitante_id = "Selecione o solicitante.";
+    }
     if (Object.keys(novos).length) {
       setErros(novos);
+      // Garante que os campos com erro (na seção avançada) fiquem visíveis.
+      setAvancado(true);
       return;
     }
     setErros({});
@@ -303,10 +331,14 @@ export function OrdemServicoForm({
 
           {avancado && (
             <div className="space-y-4 rounded-md border border-border bg-muted/20 p-3">
-              <FormField label="Categoria do chamado">
+              <FormField
+                label="Categoria do chamado"
+                obrigatorio={!ordem}
+                erro={erros.categoria_chamado_id}
+              >
                 <Select value={categoriaId} onValueChange={setCategoriaId}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Opcional" />
+                    <SelectValue placeholder="Selecione a categoria" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={SEM}>Não classificado</SelectItem>
@@ -320,7 +352,11 @@ export function OrdemServicoForm({
               </FormField>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <FormField label="Técnico responsável">
+                <FormField
+                  label="Técnico responsável"
+                  obrigatorio={!ordem}
+                  erro={erros.tecnico_id}
+                >
                   <Select value={tecnicoId} onValueChange={setTecnicoId}>
                     <SelectTrigger>
                       <SelectValue placeholder="Não definido" />
@@ -336,10 +372,14 @@ export function OrdemServicoForm({
                   </Select>
                 </FormField>
 
-                <FormField label="Departamento de origem">
+                <FormField
+                  label="Departamento de origem"
+                  obrigatorio={!ordem}
+                  erro={erros.setor_id}
+                >
                   <Select value={setorId} onValueChange={setSetorId}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Opcional" />
+                      <SelectValue placeholder="Selecione o departamento" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value={SEM}>Não informado</SelectItem>
@@ -354,20 +394,19 @@ export function OrdemServicoForm({
                 </FormField>
               </div>
 
-              <FormField label="Solicitante">
-                <Select value={solicitanteId} onValueChange={setSolicitanteId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Opcional" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={SEM}>Não informado</SelectItem>
-                    {servidores.map((s) => (
-                      <SelectItem key={s.id} value={String(s.id)}>
-                        {s.nome} ({s.matricula})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <FormField
+                label="Solicitante"
+                obrigatorio={!ordem}
+                erro={erros.solicitante_id}
+              >
+                <Combobox
+                  options={opcoesSolicitante}
+                  value={solicitanteId}
+                  onChange={setSolicitanteId}
+                  placeholder="Selecione o solicitante"
+                  buscarPlaceholder="Buscar por nome ou matrícula…"
+                  vazio="Nenhum servidor encontrado."
+                />
               </FormField>
 
               <FormField label="Diagnóstico" htmlFor="diagnostico">

@@ -130,6 +130,11 @@ type EntradaOS struct {
 	TecnicoID                *uint
 	AbertoPorID              uint // usado apenas na criação (0 = sem autor, ex.: integração)
 
+	// ExigirCompletos liga a validação de abertura manual completa (categoria,
+	// técnico, departamento e solicitante obrigatórios). Fica FALSE na
+	// integração (WhatsApp) e no desdobramento, que abrem chamados mínimos.
+	ExigirCompletos bool
+
 	// Campos usados por chamados externos (integração):
 	SolicitanteNome    string // nome do solicitante quando não é servidor cadastrado
 	SolicitanteContato string // telefone/WhatsApp do solicitante externo
@@ -151,6 +156,23 @@ func (s *OrdemServicoService) validar(in EntradaOS) (*dadosValidados, error) {
 
 	if strings.TrimSpace(in.DefeitoRelatado) == "" {
 		ev.Add("defeito_relatado", "Descreva o defeito relatado.")
+	}
+
+	// Abertura manual completa: categoria, técnico, departamento e solicitante
+	// passam a ser obrigatórios (não se aplica à integração/desdobramento).
+	if in.ExigirCompletos {
+		if in.CategoriaChamadoID == nil {
+			ev.Add("categoria_chamado_id", "Selecione a categoria do chamado.")
+		}
+		if in.TecnicoID == nil {
+			ev.Add("tecnico_id", "Atribua o técnico responsável.")
+		}
+		if in.SetorID == nil {
+			ev.Add("setor_id", "Informe o departamento de origem.")
+		}
+		if in.SolicitanteID == nil {
+			ev.Add("solicitante_id", "Selecione o solicitante.")
+		}
 	}
 
 	// Equipamento é OPCIONAL: pode ser item do inventário, descrição de máquina
@@ -525,6 +547,15 @@ func (s *OrdemServicoService) DefinirStatus(id uint, status models.StatusOS) (*m
 	// departamento, técnico e categoria). A resolução NÃO é exigida aqui.
 	if status == models.OSEmAndamento && os.Status != models.OSEmAndamento {
 		if ev := validarParaAndamento(os); ev != nil {
+			return nil, ev
+		}
+	}
+
+	// Ao concluir, a solução aplicada (resolução) passa a ser obrigatória.
+	if status == models.OSConcluida && os.Status != models.OSConcluida {
+		if strings.TrimSpace(os.SolucaoAplicada) == "" {
+			ev := NovoErroValidacao()
+			ev.Add("solucao_aplicada", "Descreva a solução aplicada antes de concluir o chamado.")
 			return nil, ev
 		}
 	}
