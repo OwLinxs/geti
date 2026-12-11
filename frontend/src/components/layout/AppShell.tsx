@@ -4,6 +4,7 @@ import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { WidgetConversasWhatsApp } from "@/components/WidgetConversasWhatsApp";
 import { useAuth } from "@/contexts/AuthContext";
+import { WHATSAPP_ATIVO } from "@/lib/flags";
 
 // Casca institucional: sidebar fixa em desktop, drawer em mobile.
 export function AppShell() {
@@ -61,7 +62,7 @@ export function AppShell() {
       </div>
 
       {/* Widget flutuante de conversas do WhatsApp (só para a equipe de T.I.). */}
-      {ehEquipe && <WidgetConversasWhatsApp />}
+      {ehEquipe && WHATSAPP_ATIVO && <WidgetConversasWhatsApp />}
     </div>
   );
 }

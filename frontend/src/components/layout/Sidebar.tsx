@@ -37,7 +37,7 @@ const PRINCIPAL: ItemMenu[] = [
   { rotulo: "Itens", para: "/itens", icone: Package },
   { rotulo: "Patrimônio", para: "/patrimonio", icone: Monitor },
   { rotulo: "Movimentações", para: "/movimentacoes", icone: ArrowLeftRight },
-  { rotulo: "Manutenção", para: "/manutencao", icone: Wrench },
+  { rotulo: "Chamados", para: "/manutencao", icone: Wrench },
   { rotulo: "Reservas", para: "/reservas", icone: CalendarClock },
   { rotulo: "Alertas de Estoque", para: "/alertas", icone: AlertTriangle },
   { rotulo: "Termos", para: "/termos", icone: FileText },

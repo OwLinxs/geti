@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 import Login from "@/pages/Login";
 import Registrar from "@/pages/Registrar";
+import PortalServidorApp from "@/pages/portal-servidor/PortalServidorApp";
 import PortalChamados from "@/pages/portal/PortalChamados";
 import PortalChamadoDetalhe from "@/pages/portal/PortalChamadoDetalhe";
 import PortalAjuda from "@/pages/portal/PortalAjuda";
@@ -14,9 +15,9 @@ import Dashboard from "@/pages/Dashboard";
 import ItensLista from "@/pages/itens/ItensLista";
 import ItemDetalhe from "@/pages/itens/ItemDetalhe";
 import Movimentacoes from "@/pages/Movimentacoes";
-import Manutencao from "@/pages/manutencao/Manutencao";
 import KanbanManutencao from "@/pages/manutencao/KanbanManutencao";
 import DashboardChamados from "@/pages/manutencao/DashboardChamados";
+import Chamados from "@/pages/manutencao/Chamados";
 import OrdemServicoDetalhe from "@/pages/manutencao/OrdemServicoDetalhe";
 import Alertas from "@/pages/Alertas";
 import Termos from "@/pages/Termos";
@@ -44,6 +45,10 @@ export default function App() {
       <Route path="/registrar" element={<Registrar />} />
       <Route path="/sem-permissao" element={<SemPermissao />} />
 
+      {/* Portal do solicitante (servidor): mini-app isolado com auth própria. */}
+      <Route path="/portal/*" element={<PortalServidorApp />} />
+
+
       {/* Rotas autenticadas. Solicitante (usuário final) usa o portal enxuto;
           a equipe de T.I. usa o painel completo. */}
       <Route element={<ProtectedRoute />}>
@@ -63,7 +68,7 @@ export default function App() {
           <Route path="/patrimonio" element={<ItensLista key="patrimonio" tipo="patrimonio" />} />
           <Route path="/patrimonio/:id" element={<ItemDetalhe />} />
           <Route path="/movimentacoes" element={<Movimentacoes />} />
-          <Route path="/manutencao" element={<Manutencao />} />
+          <Route path="/manutencao" element={<Chamados />} />
           <Route path="/manutencao/kanban" element={<KanbanManutencao />} />
           <Route path="/manutencao/dashboard" element={<DashboardChamados />} />
           <Route path="/manutencao/:id" element={<OrdemServicoDetalhe />} />

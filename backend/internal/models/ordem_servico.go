@@ -110,6 +110,9 @@ type OrdemServico struct {
 	SetorID *uint  `gorm:"index" json:"setor_id,omitempty"`
 	Setor   *Setor `gorm:"foreignKey:SetorID" json:"setor,omitempty"`
 
+	// Atributos customizados preenchidos na abertura (conforme a categoria).
+	Atributos []OrdemServicoAtributo `gorm:"foreignKey:OrdemServicoID" json:"atributos,omitempty"`
+
 	SolicitanteID           *uint     `gorm:"index" json:"solicitante_id,omitempty"`
 	Solicitante             *Servidor `gorm:"foreignKey:SolicitanteID" json:"solicitante,omitempty"`
 	SolicitanteNomeSnapshot string    `gorm:"size:120" json:"solicitante_nome_snapshot,omitempty"`

@@ -4,6 +4,7 @@ import type {
   CategoriaPayload,
   CampoCategoria,
   CampoCategoriaPayload,
+  CampoCategoriaChamado,
   Item,
   ItemPayload,
   ArtigoConhecimento,
@@ -122,15 +123,50 @@ export const categoriasChamadoApi = {
       .then((r) => r.data),
   excluir: (id: number) =>
     api.delete(`/categorias-chamado/${id}`).then(() => undefined),
+
+  // Campos customizados preenchidos na abertura do chamado.
+  listarCampos: (categoriaId: number) =>
+    api
+      .get<CampoCategoriaChamado[]>(`/categorias-chamado/${categoriaId}/campos`)
+      .then((r) => r.data),
+  criarCampo: (categoriaId: number, p: CampoCategoriaPayload) =>
+    api
+      .post<CampoCategoriaChamado>(
+        `/categorias-chamado/${categoriaId}/campos`,
+        p
+      )
+      .then((r) => r.data),
+  atualizarCampo: (
+    categoriaId: number,
+    campoId: number,
+    p: CampoCategoriaPayload
+  ) =>
+    api
+      .put<CampoCategoriaChamado>(
+        `/categorias-chamado/${categoriaId}/campos/${campoId}`,
+        p
+      )
+      .then((r) => r.data),
+  removerCampo: (categoriaId: number, campoId: number) =>
+    api
+      .delete(`/categorias-chamado/${categoriaId}/campos/${campoId}`)
+      .then(() => undefined),
 };
 
 // ===== Portal do solicitante (meus chamados) =====
+// Valor de um campo customizado enviado na abertura do chamado.
+export interface AtributoChamadoPayload {
+  campo_id: number;
+  valor: string;
+}
+
 export interface AbrirChamadoPayload {
   assunto: string;
   defeito_relatado: string;
   equipamento_descricao?: string;
   categoria_chamado_id?: number | null;
   prioridade?: string;
+  atributos?: AtributoChamadoPayload[];
 }
 
 export const portalApi = {
@@ -193,6 +229,28 @@ export const chamadoMensagensApi = {
       .then((r) => r.data as Blob),
 };
 
+// ChamadoMensagens é o contrato que a ConversaChamado consome, já amarrado a uma
+// OS e a um client. Permite injetar o realm (equipe/portal/portal-servidor).
+export interface ChamadoMensagens {
+  listar: (osId: number) => Promise<MensagemChamado[]>;
+  enviar: (
+    osId: number,
+    dados: { texto: string; interna?: boolean; arquivo?: File | null }
+  ) => Promise<MensagemChamado>;
+  baixarAnexo: (osId: number, msgId: number) => Promise<Blob>;
+}
+
+// mensagensDeBase adapta o chamadoMensagensApi (client da equipe/usuário) ao
+// contrato ChamadoMensagens.
+export function mensagensDeBase(base: BaseChamado): ChamadoMensagens {
+  return {
+    listar: (osId) => chamadoMensagensApi.listar(base, osId),
+    enviar: (osId, dados) => chamadoMensagensApi.enviar(base, osId, dados),
+    baixarAnexo: (osId, msgId) =>
+      chamadoMensagensApi.baixarAnexo(base, osId, msgId),
+  };
+}
+
 // ===== Categorias =====
 export const categoriasApi = {
   listar: () => api.get<Categoria[]>("/categorias").then((r) => r.data),
@@ -242,6 +300,11 @@ export const servidoresApi = {
   atualizar: (id: number, p: ServidorPayload) =>
     api.put<Servidor>(`/servidores/${id}`, p).then((r) => r.data),
   remover: (id: number) => api.delete(`/servidores/${id}`).then(() => undefined),
+  // Reseta a senha do portal do servidor (força novo primeiro acesso).
+  resetarSenhaPortal: (id: number) =>
+    api
+      .post<Servidor>(`/servidores/${id}/resetar-senha-portal`)
+      .then((r) => r.data),
 
   // Importação em massa via CSV. validar=true faz apenas simulação (dry-run).
   importar: (arquivo: File, validar: boolean) => {
@@ -396,6 +459,20 @@ export interface FiltroOrdensServico {
   pagina?: number;
   tamanho?: number;
 }
+
+// Web Push (notificações aos técnicos no navegador/PWA).
+export const pushApi = {
+  chavePublica: () =>
+    api
+      .get<{ habilitado: boolean; chave_publica: string }>(
+        "/push/chave-publica"
+      )
+      .then((r) => r.data),
+  inscrever: (sub: PushSubscriptionJSON) =>
+    api.post("/push/inscrever", sub).then(() => undefined),
+  desinscrever: (endpoint: string) =>
+    api.post("/push/desinscrever", { endpoint }).then(() => undefined),
+};
 
 export const ordensServicoApi = {
   listar: (f: FiltroOrdensServico = {}) =>
@@ -701,7 +778,7 @@ export const relatoriosApi = {
 };
 
 // Remove chaves com valor undefined/null/"" antes de enviar como query.
-function limpar<T extends object>(obj: T): Partial<T> {
+export function limpar<T extends object>(obj: T): Partial<T> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) {
     if (v !== undefined && v !== null && v !== "") out[k] = v;

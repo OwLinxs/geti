@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import {
-  chamadoMensagensApi,
+  mensagensDeBase,
   notificacoesApi,
   respostasRapidasApi,
   type BaseChamado,
+  type ChamadoMensagens,
 } from "@/services/api";
 import { mensagemErro } from "@/services/api/client";
 import { useToast } from "@/components/ui/toast";
@@ -20,12 +21,27 @@ interface Props {
   osId: number;
   // "equipe" = técnico (área interna, pode nota interna); "portal" = solicitante.
   modo: "equipe" | "portal";
+  // API de mensagens a usar. Quando omitida, deriva do modo (realm da equipe/
+  // usuário). O portal do servidor injeta a sua (client/token próprios).
+  mensagens?: ChamadoMensagens;
+  // Marca notificações do recurso como lidas ao abrir. Só faz sentido no realm
+  // de usuário/equipe; o portal do servidor passa false.
+  marcarLidas?: boolean;
 }
 
-export function ConversaChamado({ osId, modo }: Props) {
+export function ConversaChamado({
+  osId,
+  modo,
+  mensagens,
+  marcarLidas = true,
+}: Props) {
   const { toast } = useToast();
   const base: BaseChamado = modo === "equipe" ? "ordens-servico" : "meus-chamados";
   const meuTipo = modo === "equipe" ? "tecnico" : "servidor";
+  const msgApi = React.useMemo(
+    () => mensagens ?? mensagensDeBase(base),
+    [mensagens, base]
+  );
 
   const [msgs, setMsgs] = React.useState<MensagemChamado[]>([]);
   const [carregando, setCarregando] = React.useState(true);
@@ -43,8 +59,8 @@ export function ConversaChamado({ osId, modo }: Props) {
 
   const carregar = React.useCallback(
     (rolar = false) => {
-      chamadoMensagensApi
-        .listar(base, osId)
+      msgApi
+        .listar(osId)
         .then((lista) => {
           // Toca som se chegou mensagem nova do outro lado (não na 1ª carga).
           const maiorId = lista.reduce((m, x) => (x.id > m ? x.id : m), 0);
@@ -79,7 +95,7 @@ export function ConversaChamado({ osId, modo }: Props) {
         )
         .finally(() => setCarregando(false));
     },
-    [base, osId, toast, meuTipo]
+    [msgApi, osId, toast, meuTipo]
   );
 
   React.useEffect(() => {
@@ -92,11 +108,12 @@ export function ConversaChamado({ osId, modo }: Props) {
   // Ao abrir a conversa, marca como lidas as notificações deste chamado e
   // avisa o sino para atualizar o contador na hora.
   React.useEffect(() => {
+    if (!marcarLidas) return; // portal do servidor não tem notificações in-app
     notificacoesApi
       .marcarLidasPorRecurso(osId)
       .then(() => window.dispatchEvent(new Event("notificacoes:atualizar")))
       .catch(() => undefined);
-  }, [osId]);
+  }, [osId, marcarLidas]);
 
   // Respostas rápidas (só para a equipe).
   React.useEffect(() => {
@@ -121,8 +138,8 @@ export function ConversaChamado({ osId, modo }: Props) {
           m.anexo_tipo?.startsWith("audio/")) &&
         !imagens[m.id]
       ) {
-        chamadoMensagensApi
-          .baixarAnexo(base, osId, m.id)
+        msgApi
+          .baixarAnexo(osId, m.id)
           .then((blob) => {
             if (!ativo) return;
             const url = URL.createObjectURL(blob);
@@ -134,14 +151,14 @@ export function ConversaChamado({ osId, modo }: Props) {
     return () => {
       ativo = false;
     };
-  }, [msgs, base, osId, imagens]);
+  }, [msgs, msgApi, osId, imagens]);
 
   async function enviar(e: React.SyntheticEvent) {
     e.preventDefault();
     if (!texto.trim() && !arquivo) return;
     setEnviando(true);
     try {
-      await chamadoMensagensApi.enviar(base, osId, {
+      await msgApi.enviar(osId, {
         texto: texto.trim(),
         interna,
         arquivo,
@@ -165,7 +182,7 @@ export function ConversaChamado({ osId, modo }: Props) {
     // Abre em nova aba (HTTP-safe): busca o blob autenticado e exibe.
     const aba = window.open("", "_blank");
     try {
-      const blob = await chamadoMensagensApi.baixarAnexo(base, osId, m.id);
+      const blob = await msgApi.baixarAnexo(osId, m.id);
       const url = URL.createObjectURL(blob);
       if (aba) aba.location.href = url;
       setTimeout(() => URL.revokeObjectURL(url), 60000);

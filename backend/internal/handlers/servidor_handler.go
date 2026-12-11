@@ -18,12 +18,14 @@ func NewServidorHandler(svc *services.ServidorService) *ServidorHandler {
 	return &ServidorHandler{svc: svc}
 }
 
-// LGPD: somente nome e matrícula são coletados.
+// LGPD: nome, matrícula e (para o portal) e-mail institucional.
 type servidorRequest struct {
-	Nome      string `json:"nome"`
-	Matricula string `json:"matricula"`
-	SetorID   *uint  `json:"setor_id"`
-	Ativo     *bool  `json:"ativo"`
+	Nome         string `json:"nome"`
+	Matricula    string `json:"matricula"`
+	SetorID      *uint  `json:"setor_id"`
+	Ativo        *bool  `json:"ativo"`
+	Email        string `json:"email"`
+	AcessoPortal *bool  `json:"acesso_portal"`
 }
 
 func (r servidorRequest) toEntrada() services.EntradaServidor {
@@ -31,7 +33,18 @@ func (r servidorRequest) toEntrada() services.EntradaServidor {
 	if r.Ativo != nil {
 		ativo = *r.Ativo
 	}
-	return services.EntradaServidor{Nome: r.Nome, Matricula: r.Matricula, SetorID: r.SetorID, Ativo: ativo}
+	acesso := false
+	if r.AcessoPortal != nil {
+		acesso = *r.AcessoPortal
+	}
+	return services.EntradaServidor{
+		Nome:         r.Nome,
+		Matricula:    r.Matricula,
+		SetorID:      r.SetorID,
+		Ativo:        ativo,
+		Email:        r.Email,
+		AcessoPortal: acesso,
+	}
 }
 
 func (h *ServidorHandler) Listar(c *gin.Context) {
@@ -98,6 +111,22 @@ func (h *ServidorHandler) Remover(c *gin.Context) {
 		return
 	}
 	c.Status(http.StatusNoContent)
+}
+
+// ResetarSenhaPortal apaga a senha do portal do servidor (admin), obrigando
+// novo primeiro acesso.
+func (h *ServidorHandler) ResetarSenhaPortal(c *gin.Context) {
+	id, ok := parseID(c, "id")
+	if !ok {
+		return
+	}
+	srv, err := h.svc.ResetarSenhaPortal(id)
+	if err != nil {
+		responderErro(c, err)
+		return
+	}
+	c.Set(middlewares.CtxAuditDetalhe, "Resetou a senha do portal do servidor.")
+	c.JSON(http.StatusOK, srv)
 }
 
 // Importar recebe um CSV (campo "arquivo" em multipart, ou o corpo bruto) e

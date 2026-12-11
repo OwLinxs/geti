@@ -26,7 +26,13 @@ const COLUNAS: StatusOS[] = [
   "concluida",
 ];
 
-export default function KanbanManutencao() {
+export default function KanbanManutencao({
+  embutido = false,
+  recarregarKey = 0,
+}: {
+  embutido?: boolean;
+  recarregarKey?: number;
+} = {}) {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { usuario } = useAuth();
@@ -53,7 +59,7 @@ export default function KanbanManutencao() {
       .finally(() => setCarregando(false));
   }, [toast]);
 
-  React.useEffect(carregar, [carregar]);
+  React.useEffect(carregar, [carregar, recarregarKey]);
 
   const listaFiltrada = React.useMemo(
     () =>
@@ -107,15 +113,17 @@ export default function KanbanManutencao() {
 
   return (
     <div>
-      <PageHeader
-        titulo="Kanban de Manutenção"
-        descricao="Arraste os chamados entre as colunas para mudar o status."
-        acao={
-          <Button variant="outline" onClick={() => navigate("/manutencao")}>
-            <List className="h-4 w-4" /> Ver lista
-          </Button>
-        }
-      />
+      {!embutido && (
+        <PageHeader
+          titulo="Kanban de Manutenção"
+          descricao="Arraste os chamados entre as colunas para mudar o status."
+          acao={
+            <Button variant="outline" onClick={() => navigate("/manutencao")}>
+              <List className="h-4 w-4" /> Ver lista
+            </Button>
+          }
+        />
+      )}
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button

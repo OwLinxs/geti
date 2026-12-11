@@ -82,6 +82,13 @@ type Config struct {
 	// anexos enviados ao WhatsApp. Vazio = envio de mídia ao WhatsApp desligado
 	// (só o texto é enviado). Ex.: https://sige.prefeitura.gov.br
 	PublicBaseURL string
+
+	// Web Push (VAPID) para notificar os técnicos no navegador/PWA. Ambas as
+	// chaves vazias = push desabilitado. Gere o par com `webpush-go` ou
+	// `web-push generate-vapid-keys`. O subject deve ser um mailto: ou URL.
+	VAPIDPublicKey  string
+	VAPIDPrivateKey string
+	VAPIDSubject    string
 }
 
 // Load lê as variáveis de ambiente e devolve a configuração validada.
@@ -110,6 +117,9 @@ func Load() (*Config, error) {
 		ZapGovAPIKey:         getEnv("ZAPGOV_API_KEY", ""),
 		IntegracaoHMACSecret: getEnv("INTEGRACAO_HMAC_SECRET", ""),
 		PublicBaseURL:        strings.TrimRight(getEnv("PUBLIC_BASE_URL", ""), "/"),
+		VAPIDPublicKey:       strings.TrimSpace(getEnv("VAPID_PUBLIC_KEY", "")),
+		VAPIDPrivateKey:      strings.TrimSpace(getEnv("VAPID_PRIVATE_KEY", "")),
+		VAPIDSubject:         strings.TrimSpace(getEnv("VAPID_SUBJECT", "mailto:ti@prefeitura.gov.br")),
 	}
 
 	expHours, err := strconv.Atoi(getEnv("JWT_EXPIRES_HOURS", "8"))

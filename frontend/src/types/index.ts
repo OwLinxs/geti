@@ -102,6 +102,17 @@ export interface Servidor extends Base {
   setor_id?: number | null;
   setor?: Setor | null;
   ativo: boolean;
+  // Acesso ao portal do solicitante (sob controle do admin).
+  email?: string | null;
+  acesso_portal?: boolean;
+  senha_definida_em?: string | null;
+}
+
+// Sessão do servidor no portal do solicitante.
+export interface ResultadoLoginServidor {
+  token: string;
+  expira_em: string;
+  servidor: Servidor;
 }
 
 export interface Item extends Base {
@@ -227,6 +238,25 @@ export interface CategoriaChamadoPayload {
   checklist_padrao?: string[];
 }
 
+// Campo customizado preenchido ao ABRIR um chamado de uma categoria.
+export interface CampoCategoriaChamado extends Base {
+  categoria_chamado_id: number;
+  nome: string;
+  chave: string;
+  tipo: TipoCampo;
+  opcoes?: string;
+  obrigatorio: boolean;
+  ordem: number;
+}
+
+// Valor de um campo customizado numa OS.
+export interface OrdemServicoAtributo extends Base {
+  ordem_servico_id: number;
+  campo_id: number;
+  campo?: CampoCategoriaChamado | null;
+  valor: string;
+}
+
 export interface OrdemServico extends Base {
   numero: string;
   origem?: string;
@@ -235,6 +265,7 @@ export interface OrdemServico extends Base {
   assunto?: string;
   categoria_chamado_id?: number | null;
   categoria_chamado?: CategoriaChamado | null;
+  atributos?: OrdemServicoAtributo[] | null;
   solicitante_contato?: string;
   item_id?: number;
   item?: Item | null;
@@ -541,6 +572,8 @@ export interface ServidorPayload {
   matricula: string;
   setor_id?: number | null;
   ativo?: boolean;
+  email?: string | null;
+  acesso_portal?: boolean;
 }
 
 export interface UsuarioPayload {
@@ -570,6 +603,7 @@ export interface OrdemServicoPayload {
   solucao_aplicada?: string;
   prioridade: PrioridadeOS;
   tecnico_id?: number | null;
+  atributos?: { campo_id: number; valor: string }[];
 }
 
 export interface PassoPayload {

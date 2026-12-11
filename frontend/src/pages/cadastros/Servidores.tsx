@@ -55,7 +55,10 @@ export default function Servidores() {
     matricula: "",
     setor_id: null,
     ativo: true,
+    email: "",
+    acesso_portal: false,
   });
+  const [resetando, setResetando] = React.useState(false);
   const [erros, setErros] = React.useState<Record<string, string>>({});
   const [salvando, setSalvando] = React.useState(false);
 
@@ -84,7 +87,14 @@ export default function Servidores() {
 
   function abrirCriacao() {
     setEditando(null);
-    setForm({ nome: "", matricula: "", setor_id: null, ativo: true });
+    setForm({
+      nome: "",
+      matricula: "",
+      setor_id: null,
+      ativo: true,
+      email: "",
+      acesso_portal: false,
+    });
     setErros({});
     setModalAberto(true);
   }
@@ -96,9 +106,34 @@ export default function Servidores() {
       matricula: s.matricula,
       setor_id: s.setor_id ?? null,
       ativo: s.ativo,
+      email: s.email ?? "",
+      acesso_portal: s.acesso_portal ?? false,
     });
     setErros({});
     setModalAberto(true);
+  }
+
+  async function resetarSenha() {
+    if (!editando) return;
+    setResetando(true);
+    try {
+      await servidoresApi.resetarSenhaPortal(editando.id);
+      toast({
+        titulo: "Senha do portal resetada.",
+        descricao: "O servidor precisará definir a senha no primeiro acesso.",
+        variant: "success",
+      });
+      setModalAberto(false);
+      carregar();
+    } catch (err) {
+      toast({
+        titulo: "Não foi possível resetar",
+        descricao: mensagemErro(err),
+        variant: "destructive",
+      });
+    } finally {
+      setResetando(false);
+    }
   }
 
   async function salvar(e: React.FormEvent) {
@@ -199,11 +234,16 @@ export default function Servidores() {
                       {s.setor?.nome ?? "—"}
                     </TableCell>
                     <TableCell>
-                      {s.ativo ? (
-                        <Badge variant="success">Ativo</Badge>
-                      ) : (
-                        <Badge variant="muted">Inativo</Badge>
-                      )}
+                      <div className="flex flex-wrap gap-1">
+                        {s.ativo ? (
+                          <Badge variant="success">Ativo</Badge>
+                        ) : (
+                          <Badge variant="muted">Inativo</Badge>
+                        )}
+                        {s.acesso_portal && (
+                          <Badge variant="outline">Portal</Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
@@ -296,6 +336,68 @@ export default function Servidores() {
                 onCheckedChange={(v) => setForm({ ...form, ativo: v })}
               />
             </div>
+
+            {/* Acesso ao portal do solicitante. */}
+            <div className="space-y-3 rounded-md border border-border bg-muted/20 p-3">
+              <p className="text-sm font-medium text-foreground">
+                Portal do solicitante
+              </p>
+              <FormField
+                label="E-mail de acesso"
+                htmlFor="email"
+                erro={erros.email}
+              >
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder="servidor@prefeitura.gov.br"
+                  value={form.email ?? ""}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
+              </FormField>
+              <div className="flex items-center justify-between">
+                <div className="pr-3">
+                  <p className="text-sm font-medium text-foreground">
+                    Liberar acesso ao portal
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Permite que o servidor defina a senha e acompanhe os
+                    chamados dele.
+                  </p>
+                </div>
+                <Switch
+                  checked={form.acesso_portal ?? false}
+                  onCheckedChange={(v) =>
+                    setForm({ ...form, acesso_portal: v })
+                  }
+                />
+              </div>
+              {editando && (
+                <div className="flex items-center justify-between border-t border-border pt-3">
+                  <p className="text-xs text-muted-foreground">
+                    {editando.senha_definida_em
+                      ? "Senha já definida pelo servidor."
+                      : "Senha ainda não definida."}
+                  </p>
+                  {editando.senha_definida_em && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={resetarSenha}
+                      disabled={resetando}
+                    >
+                      {resetando ? (
+                        <Spinner className="h-4 w-4" />
+                      ) : (
+                        "Resetar senha"
+                      )}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+
             <DialogFooter className="gap-2">
               <Button
                 type="button"

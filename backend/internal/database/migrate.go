@@ -29,7 +29,9 @@ func AutoMigrate(db *gorm.DB) error {
 		&models.TermoResponsabilidade{},
 		&models.RegistroAuditoria{},
 		&models.CategoriaChamado{},
+		&models.CampoCategoriaChamado{},
 		&models.OrdemServico{},
+		&models.OrdemServicoAtributo{},
 		&models.OrdemServicoPasso{},
 		&models.MensagemChamado{},
 		&models.Configuracao{},
@@ -40,6 +42,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&models.Fornecedor{},
 		&models.Contrato{},
 		&models.Reserva{},
+		&models.PushInscricao{},
 	)
 	if err != nil {
 		return fmt.Errorf("falha na migração automática: %w", err)

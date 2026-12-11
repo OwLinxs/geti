@@ -10,34 +10,73 @@ import (
 )
 
 const (
-	ctxUsuarioID = "usuario_id"
-	ctxPerfil    = "perfil"
-	ctxNome      = "usuario_nome"
+	ctxUsuarioID  = "usuario_id"
+	ctxPerfil     = "perfil"
+	ctxNome       = "usuario_nome"
+	ctxServidorID = "servidor_id"
 )
 
-// Autenticacao valida o token JWT do header Authorization e injeta as claims
-// no contexto. Bloqueia requisições sem token válido.
+// tokenDoHeader extrai o token "Bearer" do header Authorization.
+func tokenDoHeader(c *gin.Context) (string, bool) {
+	header := c.GetHeader("Authorization")
+	if header == "" {
+		abortar(c, http.StatusUnauthorized, "Autenticação necessária.")
+		return "", false
+	}
+	partes := strings.SplitN(header, " ", 2)
+	if len(partes) != 2 || !strings.EqualFold(partes[0], "Bearer") {
+		abortar(c, http.StatusUnauthorized, "Formato de token inválido. Use 'Bearer <token>'.")
+		return "", false
+	}
+	return strings.TrimSpace(partes[1]), true
+}
+
+// Autenticacao valida o token JWT da EQUIPE/usuário e injeta as claims no
+// contexto. Rejeita tokens do portal do servidor (Tipo="servidor") — um token
+// de solicitante nunca acessa rotas de usuário/equipe.
 func Autenticacao(auth *services.AuthService) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		header := c.GetHeader("Authorization")
-		if header == "" {
-			abortar(c, http.StatusUnauthorized, "Autenticação necessária.")
+		tok, ok := tokenDoHeader(c)
+		if !ok {
 			return
 		}
-		partes := strings.SplitN(header, " ", 2)
-		if len(partes) != 2 || !strings.EqualFold(partes[0], "Bearer") {
-			abortar(c, http.StatusUnauthorized, "Formato de token inválido. Use 'Bearer <token>'.")
-			return
-		}
-
-		claims, err := auth.ValidarToken(strings.TrimSpace(partes[1]))
+		claims, err := auth.ValidarToken(tok)
 		if err != nil {
 			abortar(c, http.StatusUnauthorized, "Token inválido ou expirado.")
+			return
+		}
+		// Isolamento de realm: token de servidor não vale aqui.
+		if claims.Tipo != "" || claims.UsuarioID == 0 {
+			abortar(c, http.StatusUnauthorized, "Token inválido para esta área.")
 			return
 		}
 
 		c.Set(ctxUsuarioID, claims.UsuarioID)
 		c.Set(ctxPerfil, claims.Perfil)
+		c.Set(ctxNome, claims.Nome)
+		c.Next()
+	}
+}
+
+// AutenticacaoServidor valida o token JWT do PORTAL DO SOLICITANTE
+// (Tipo="servidor") e injeta o id/nome do servidor no contexto. Rejeita tokens
+// de equipe/usuário.
+func AutenticacaoServidor(auth *services.AuthService) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		tok, ok := tokenDoHeader(c)
+		if !ok {
+			return
+		}
+		claims, err := auth.ValidarToken(tok)
+		if err != nil {
+			abortar(c, http.StatusUnauthorized, "Token inválido ou expirado.")
+			return
+		}
+		if claims.Tipo != services.TokenServidor || claims.ServidorID == 0 {
+			abortar(c, http.StatusUnauthorized, "Token inválido para o portal.")
+			return
+		}
+		c.Set(ctxServidorID, claims.ServidorID)
 		c.Set(ctxNome, claims.Nome)
 		c.Next()
 	}
@@ -73,6 +112,16 @@ func SomenteEquipe() gin.HandlerFunc {
 // UsuarioIDDoContexto recupera o ID do usuário autenticado.
 func UsuarioIDDoContexto(c *gin.Context) (uint, bool) {
 	v, ok := c.Get(ctxUsuarioID)
+	if !ok {
+		return 0, false
+	}
+	id, ok := v.(uint)
+	return id, ok
+}
+
+// ServidorIDDoContexto recupera o ID do servidor autenticado no portal.
+func ServidorIDDoContexto(c *gin.Context) (uint, bool) {
+	v, ok := c.Get(ctxServidorID)
 	if !ok {
 		return 0, false
 	}

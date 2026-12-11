@@ -20,6 +20,7 @@ type OrdemServicoService struct {
 	servRepo    repositories.ServidorRepository
 	usuarioRepo repositories.UsuarioRepository
 	catRepo     repositories.CategoriaChamadoRepository
+	campoRepo   repositories.CampoCategoriaChamadoRepository
 	eventoRepo  repositories.EventoChamadoRepository
 	notif       *NotificacaoService
 	configSvc   *ConfiguracaoService
@@ -101,6 +102,7 @@ func NewOrdemServicoService(
 	servRepo repositories.ServidorRepository,
 	usuarioRepo repositories.UsuarioRepository,
 	catRepo repositories.CategoriaChamadoRepository,
+	campoRepo repositories.CampoCategoriaChamadoRepository,
 	cfg *config.Config,
 ) *OrdemServicoService {
 	return &OrdemServicoService{
@@ -110,6 +112,7 @@ func NewOrdemServicoService(
 		servRepo:    servRepo,
 		usuarioRepo: usuarioRepo,
 		catRepo:     catRepo,
+		campoRepo:   campoRepo,
 		cfg:         cfg,
 	}
 }
@@ -130,6 +133,9 @@ type EntradaOS struct {
 	TecnicoID                *uint
 	AbertoPorID              uint // usado apenas na criação (0 = sem autor, ex.: integração)
 
+	// Atributos customizados (campos da categoria) preenchidos na abertura.
+	Atributos []AtributoChamado
+
 	// ExigirCompletos liga a validação de abertura manual completa (categoria,
 	// técnico, departamento e solicitante obrigatórios). Fica FALSE na
 	// integração (WhatsApp) e no desdobramento, que abrem chamados mínimos.
@@ -141,6 +147,47 @@ type EntradaOS struct {
 	Origem             string // "interno" (padrão) ou "whatsapp"/externo
 	ReferenciaExterna  string // id do card na plataforma externa (idempotência)
 	GrupoAtendimento   string // agrupa OS de um mesmo chamado (desdobramento)
+}
+
+// AtributoChamado é um valor de campo customizado informado na abertura.
+type AtributoChamado struct {
+	CampoID uint
+	Valor   string
+}
+
+// resolverAtributos valida (obrigatórios) e monta os atributos customizados a
+// gravar, conforme os campos da categoria. Só exige obrigatórios em aberturas
+// por formulário (interno/portal) — a integração abre chamado mínimo.
+func (s *OrdemServicoService) resolverAtributos(
+	categoriaID *uint, origem string, entradas []AtributoChamado,
+) ([]models.OrdemServicoAtributo, *ErroValidacao) {
+	if s.campoRepo == nil || categoriaID == nil {
+		return nil, nil
+	}
+	campos, err := s.campoRepo.ListarPorCategoria(*categoriaID)
+	if err != nil || len(campos) == 0 {
+		return nil, nil
+	}
+	valores := map[uint]string{}
+	for _, a := range entradas {
+		valores[a.CampoID] = strings.TrimSpace(a.Valor)
+	}
+	formBased := origem == "" || origem == "interno" || origem == "portal"
+	ev := NovoErroValidacao()
+	var out []models.OrdemServicoAtributo
+	for _, c := range campos {
+		v := valores[c.ID]
+		if c.Obrigatorio && formBased && v == "" {
+			ev.Add(fmt.Sprintf("campo_%d", c.ID), "Preencha o campo \""+c.Nome+"\".")
+		}
+		if v != "" {
+			out = append(out, models.OrdemServicoAtributo{CampoID: c.ID, Valor: v})
+		}
+	}
+	if ev.TemErros() {
+		return nil, ev
+	}
+	return out, nil
 }
 
 // dadosValidados guarda as entidades resolvidas durante a validação.
@@ -158,17 +205,12 @@ func (s *OrdemServicoService) validar(in EntradaOS) (*dadosValidados, error) {
 		ev.Add("defeito_relatado", "Descreva o defeito relatado.")
 	}
 
-	// Abertura manual completa: categoria, técnico, departamento e solicitante
-	// passam a ser obrigatórios (não se aplica à integração/desdobramento).
+	// Abertura rápida pela equipe: exige apenas categoria e solicitante (além da
+	// descrição). Técnico e departamento ficam para a classificação posterior.
+	// Não se aplica à integração/desdobramento/portal.
 	if in.ExigirCompletos {
 		if in.CategoriaChamadoID == nil {
 			ev.Add("categoria_chamado_id", "Selecione a categoria do chamado.")
-		}
-		if in.TecnicoID == nil {
-			ev.Add("tecnico_id", "Atribua o técnico responsável.")
-		}
-		if in.SetorID == nil {
-			ev.Add("setor_id", "Informe o departamento de origem.")
 		}
 		if in.SolicitanteID == nil {
 			ev.Add("solicitante_id", "Selecione o solicitante.")
@@ -270,6 +312,15 @@ func (s *OrdemServicoService) Criar(in EntradaOS) (*models.OrdemServico, error) 
 		return nil, err
 	}
 
+	origemAtrib := strings.TrimSpace(in.Origem)
+	if origemAtrib == "" {
+		origemAtrib = "interno"
+	}
+	atribs, evAtrib := s.resolverAtributos(in.CategoriaChamadoID, origemAtrib, in.Atributos)
+	if evAtrib != nil {
+		return nil, evAtrib
+	}
+
 	// Nome do solicitante: do servidor cadastrado ou, para chamado externo, o
 	// nome informado no payload.
 	nomeSolic := d.solicitanteNome
@@ -324,6 +375,12 @@ func (s *OrdemServicoService) Criar(in EntradaOS) (*models.OrdemServico, error) 
 	})
 	if err != nil {
 		return nil, err
+	}
+	// Grava os atributos customizados (campos da categoria) após a OS existir.
+	if s.campoRepo != nil && atribs != nil {
+		if err := s.campoRepo.SubstituirAtributosDaOS(os.ID, atribs); err != nil {
+			return nil, err
+		}
 	}
 	criada, err := s.repo.BuscarPorID(os.ID)
 	if err != nil {
@@ -383,6 +440,31 @@ func (s *OrdemServicoService) Desdobrar(id uint, in EntradaOS, abertoPorID uint)
 		GrupoAtendimento:         grupo,
 	}
 	return s.Criar(nova)
+}
+
+// AbrirViaPortalServidor abre um chamado em nome do próprio servidor logado no
+// portal. O autor (AbertoPorID, FK obrigatória para Usuario) recai sobre o
+// administrador do sistema; o solicitante é o servidor. Não exige os campos
+// completos (categoria/técnico/depto ficam para a equipe classificar).
+func (s *OrdemServicoService) AbrirViaPortalServidor(in EntradaOS, servidorID uint) (*models.OrdemServico, error) {
+	srv, err := s.servRepo.BuscarPorID(servidorID)
+	if err != nil {
+		return nil, traduzErroRepo(err)
+	}
+	id := servidorID
+	in.SolicitanteID = &id
+	in.SolicitanteNome = srv.Nome
+	if srv.SetorID != nil && in.SetorID == nil {
+		in.SetorID = srv.SetorID // departamento de origem = lotação do servidor
+	}
+	in.Origem = "portal"
+	in.ExigirCompletos = false
+	if in.AbertoPorID == 0 {
+		if admin, err := s.usuarioRepo.PrimeiroAdministrador(); err == nil {
+			in.AbertoPorID = admin.ID
+		}
+	}
+	return s.Criar(in)
 }
 
 // ListarDoGrupo devolve as OUTRAS OS do mesmo atendimento (exceto a informada).
@@ -985,4 +1067,5 @@ func limparAssociacoes(os *models.OrdemServico) {
 	os.Tecnico = nil
 	os.AbertoPor = nil
 	os.Passos = nil
+	os.Atributos = nil
 }

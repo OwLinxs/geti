@@ -15,7 +15,13 @@ import type { ContagemRotulo, DashboardChamados as Dados } from "@/types";
 
 const ATIVOS = new Set(["aberta", "em_andamento", "aguardando_peca"]);
 
-export default function DashboardChamados() {
+export default function DashboardChamados({
+  embutido = false,
+  recarregarKey = 0,
+}: {
+  embutido?: boolean;
+  recarregarKey?: number;
+} = {}) {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { usuario } = useAuth();
@@ -35,7 +41,7 @@ export default function DashboardChamados() {
         })
       )
       .finally(() => setCarregando(false));
-  }, [toast]);
+  }, [toast, recarregarKey]);
 
   // Meus chamados (do técnico logado): abertos + vencendo SLA.
   React.useEffect(() => {
@@ -54,15 +60,17 @@ export default function DashboardChamados() {
 
   return (
     <div>
-      <PageHeader
-        titulo="Dashboard de Chamados"
-        descricao="Visão geral do atendimento e SLA."
-        acao={
-          <Button variant="outline" onClick={() => navigate("/manutencao")}>
-            <List className="h-4 w-4" /> Ver lista
-          </Button>
-        }
-      />
+      {!embutido && (
+        <PageHeader
+          titulo="Dashboard de Chamados"
+          descricao="Visão geral do atendimento e SLA."
+          acao={
+            <Button variant="outline" onClick={() => navigate("/manutencao")}>
+              <List className="h-4 w-4" /> Ver lista
+            </Button>
+          }
+        />
+      )}
 
       {carregando ? (
         <CarregandoTela />

@@ -49,6 +49,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useReferencias } from "@/hooks/useReferencias";
 import { baixarBlob, formatarData, formatarDataHora } from "@/lib/format";
 import { estadoSLA } from "@/lib/sla";
+import { WHATSAPP_ATIVO } from "@/lib/flags";
+import { AtributosChamado } from "@/components/CamposChamadoDinamicos";
 import {
   PRIORIDADES_OS,
   STATUS_OS,
@@ -574,6 +576,14 @@ export default function OrdemServicoDetalhe() {
                 bloqueado={bloqueado}
                 onSalvar={(v) => salvarCampoOS("defeito_relatado", v)}
               />
+              {os.atributos && os.atributos.length > 0 && (
+                <div className="rounded-md border border-border bg-muted/20 p-3">
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">
+                    Informações da categoria
+                  </p>
+                  <AtributosChamado atributos={os.atributos} />
+                </div>
+              )}
               <TextoEditavel
                 rotulo="Diagnóstico"
                 valor={os.diagnostico}
@@ -715,25 +725,26 @@ export default function OrdemServicoDetalhe() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {os.solicitante_contato?.trim() ? (
-                <>
-                  <JanelaWhatsApp em={os.ultima_msg_solicitante_em} />
-                  <EnviarTemplateWhatsApp
+              {WHATSAPP_ATIVO &&
+                (os.solicitante_contato?.trim() ? (
+                  <>
+                    <JanelaWhatsApp em={os.ultima_msg_solicitante_em} />
+                    <EnviarTemplateWhatsApp
+                      osId={os.id}
+                      em={os.ultima_msg_solicitante_em}
+                      numero={os.numero}
+                      tecnico={os.tecnico?.nome ?? ""}
+                    />
+                  </>
+                ) : (
+                  <ChamarContatoWhatsApp
                     osId={os.id}
-                    em={os.ultima_msg_solicitante_em}
-                    numero={os.numero}
-                    tecnico={os.tecnico?.nome ?? ""}
+                    nomePadrao={
+                      os.solicitante?.nome ?? os.solicitante_nome_snapshot ?? ""
+                    }
+                    onDefinido={carregar}
                   />
-                </>
-              ) : (
-                <ChamarContatoWhatsApp
-                  osId={os.id}
-                  nomePadrao={
-                    os.solicitante?.nome ?? os.solicitante_nome_snapshot ?? ""
-                  }
-                  onDefinido={carregar}
-                />
-              )}
+                ))}
               <ConversaChamado osId={os.id} modo="equipe" />
             </CardContent>
           </Card>

@@ -42,6 +42,17 @@ func Setup(cfg *config.Config, ct *container.Container) *gin.Engine {
 		ct.AuthHandler.Registrar,
 	)
 
+	// Portal do solicitante (SERVIDOR): login e primeiro acesso. Realm separado
+	// do login da equipe; rate-limited por IP contra força bruta.
+	api.POST("/portal/auth/login",
+		middlewares.RateLimitLogin(cfg.LoginRateLimite, cfg.LoginRateJanela),
+		ct.PortalAuthHandler.Login,
+	)
+	api.POST("/portal/auth/primeiro-acesso",
+		middlewares.RateLimitLogin(cfg.LoginRateLimite, cfg.LoginRateJanela),
+		ct.PortalAuthHandler.PrimeiroAcesso,
+	)
+
 	// API de integração externa (chamados via WhatsApp/plataforma), autenticada
 	// por chave de API — fora do fluxo de login por JWT.
 	registrarIntegracao(api, cfg, ct)
@@ -62,6 +73,12 @@ func Setup(cfg *config.Config, ct *container.Container) *gin.Engine {
 	// Foto de item por link assinado (público, sem login) — path distinto para
 	// não colidir com a rota de mídia de mensagens.
 	r.GET("/midia-item/:id/:fotoId", ct.ItemFotoHandler.Servir)
+
+	// Portal do servidor (autenticado como servidor, realm isolado da equipe).
+	portal := api.Group("/portal/servidor")
+	portal.Use(middlewares.AutenticacaoServidor(ct.AuthService))
+	portal.Use(middlewares.RateLimitAutenticado(cfg.APIRateLimite, cfg.APIRateJanela))
+	registrarPortalServidor(portal, ct)
 
 	// Rotas autenticadas.
 	auth := api.Group("")
@@ -86,6 +103,7 @@ func Setup(cfg *config.Config, ct *container.Container) *gin.Engine {
 
 		// Notificações in-app: cada usuário vê as suas (qualquer perfil).
 		registrarNotificacoes(auth, ct)
+		registrarPush(auth, ct)
 
 		// Configurações do módulo de chamados (somente administrador).
 		registrarConfiguracoes(auth, ct)
@@ -174,6 +192,25 @@ func registrarSetores(g *gin.RouterGroup, ct *container.Container) {
 	s.DELETE("/:id", exigir(ct, models.PermSetoresGerenciar), ct.SetorHandler.Remover)
 }
 
+// registrarPortalServidor registra o portal do solicitante autenticado como
+// servidor. Todo acesso é escopado ao próprio servidor nos handlers.
+func registrarPortalServidor(g *gin.RouterGroup, ct *container.Container) {
+	g.GET("/eu", ct.PortalServidorHandler.Eu)
+	g.GET("/categorias", ct.PortalServidorHandler.Categorias)
+	g.GET("/categorias/:id/campos", ct.PortalServidorHandler.CamposCategoria)
+
+	m := g.Group("/chamados")
+	m.GET("", ct.PortalServidorHandler.Listar)
+	m.POST("", ct.PortalServidorHandler.Abrir)
+	m.GET("/:id", ct.PortalServidorHandler.BuscarPorID)
+	m.GET("/:id/eventos", ct.PortalServidorHandler.ListarEventos)
+	m.POST("/:id/avaliacao", ct.PortalServidorHandler.Avaliar)
+	m.POST("/:id/reabrir", ct.PortalServidorHandler.Reabrir)
+	m.GET("/:id/mensagens", ct.PortalServidorHandler.ListarMensagens)
+	m.POST("/:id/mensagens", ct.PortalServidorHandler.EnviarMensagem)
+	m.GET("/:id/mensagens/:msgId/anexo", ct.PortalServidorHandler.BaixarAnexo)
+}
+
 func registrarServidores(g *gin.RouterGroup, ct *container.Container) {
 	s := g.Group("/servidores")
 	s.GET("", ct.ServidorHandler.Listar)
@@ -184,6 +221,8 @@ func registrarServidores(g *gin.RouterGroup, ct *container.Container) {
 	// Operador pode cadastrar/editar servidores (fluxo operacional).
 	s.POST("", ct.ServidorHandler.Criar)
 	s.PUT("/:id", ct.ServidorHandler.Atualizar)
+	// Resetar a senha do portal do servidor (força novo primeiro acesso).
+	s.POST("/:id/resetar-senha-portal", ct.ServidorHandler.ResetarSenhaPortal)
 	s.DELETE("/:id", exigir(ct, models.PermServidoresExcluir), ct.ServidorHandler.Remover)
 }
 
@@ -319,6 +358,19 @@ func registrarCategoriasChamado(g *gin.RouterGroup, ct *container.Container) {
 	c.POST("", exigir(ct, models.PermChamadosCategorias), ct.CategoriaChamadoHandler.Criar)
 	c.PUT("/:id", exigir(ct, models.PermChamadosCategorias), ct.CategoriaChamadoHandler.Atualizar)
 	c.DELETE("/:id", exigir(ct, models.PermChamadosCategorias), ct.CategoriaChamadoHandler.Excluir)
+
+	// Campos customizados preenchidos na abertura do chamado.
+	c.GET("/:id/campos", ct.CampoCategoriaChamadoHandler.Listar)
+	c.POST("/:id/campos", exigir(ct, models.PermChamadosCategorias), ct.CampoCategoriaChamadoHandler.Criar)
+	c.PUT("/:id/campos/:campoId", exigir(ct, models.PermChamadosCategorias), ct.CampoCategoriaChamadoHandler.Atualizar)
+	c.DELETE("/:id/campos/:campoId", exigir(ct, models.PermChamadosCategorias), ct.CampoCategoriaChamadoHandler.Remover)
+}
+
+func registrarPush(g *gin.RouterGroup, ct *container.Container) {
+	p := g.Group("/push")
+	p.GET("/chave-publica", ct.PushHandler.ChavePublica)
+	p.POST("/inscrever", ct.PushHandler.Inscrever)
+	p.POST("/desinscrever", ct.PushHandler.Desinscrever)
 }
 
 func registrarNotificacoes(g *gin.RouterGroup, ct *container.Container) {

@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Pencil, Trash2, ListChecks } from "lucide-react";
+import { GerenciarCamposChamadoDialog } from "@/components/GerenciarCamposChamadoDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +56,7 @@ export default function CategoriasChamado({
   const [salvando, setSalvando] = React.useState(false);
   const [removendo, setRemovendo] = React.useState<CategoriaChamado | null>(null);
   const [processandoRemocao, setProcessandoRemocao] = React.useState(false);
+  const [camposDe, setCamposDe] = React.useState<CategoriaChamado | null>(null);
 
   const carregar = React.useCallback(() => {
     setCarregando(true);
@@ -214,6 +216,15 @@ export default function CategoriasChamado({
                         <Button
                           variant="ghost"
                           size="icon"
+                          onClick={() => setCamposDe(c)}
+                          aria-label="Campos do chamado"
+                          title="Campos de abertura"
+                        >
+                          <ListChecks className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           onClick={() => abrirEdicao(c)}
                           aria-label="Editar"
                         >
@@ -315,6 +326,12 @@ export default function CategoriasChamado({
           </form>
         </DialogContent>
       </Dialog>
+
+      <GerenciarCamposChamadoDialog
+        aberto={!!camposDe}
+        categoria={camposDe}
+        onFechar={() => setCamposDe(null)}
+      />
 
       <ConfirmDialog
         aberto={!!removendo}

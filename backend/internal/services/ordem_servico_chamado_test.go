@@ -35,6 +35,7 @@ func novoAmbChamado(t *testing.T) *ambChamado {
 	if err := db.AutoMigrate(
 		&models.Usuario{}, &models.Categoria{}, &models.Setor{},
 		&models.Servidor{}, &models.Item{}, &models.CategoriaChamado{},
+		&models.CampoCategoriaChamado{}, &models.OrdemServicoAtributo{},
 		&models.OrdemServico{}, &models.OrdemServicoPasso{},
 		&models.MensagemChamado{}, &models.Configuracao{},
 		&models.Notificacao{}, &models.EventoChamado{},
@@ -47,6 +48,7 @@ func novoAmbChamado(t *testing.T) *ambChamado {
 	setorRepo := repositories.NewSetorRepository(db)
 	servRepo := repositories.NewServidorRepository(db)
 	catChamadoRepo := repositories.NewCategoriaChamadoRepository(db)
+	campoChamadoRepo := repositories.NewCampoCategoriaChamadoRepository(db)
 	osRepo := repositories.NewOrdemServicoRepository(db)
 	configRepo := repositories.NewConfiguracaoRepository(db)
 	notifRepo := repositories.NewNotificacaoRepository(db)
@@ -55,7 +57,7 @@ func novoAmbChamado(t *testing.T) *ambChamado {
 	configSvc := services.NewConfiguracaoService(configRepo)
 	notifSvc := services.NewNotificacaoService(notifRepo, usuarioRepo, configSvc)
 	catSvc := services.NewCategoriaChamadoService(catChamadoRepo)
-	osSvc := services.NewOrdemServicoService(osRepo, itemRepo, setorRepo, servRepo, usuarioRepo, catChamadoRepo, &config.Config{})
+	osSvc := services.NewOrdemServicoService(osRepo, itemRepo, setorRepo, servRepo, usuarioRepo, catChamadoRepo, campoChamadoRepo, &config.Config{})
 	osSvc.SetNotificador(notifSvc)
 	osSvc.SetConfig(configSvc)
 	osSvc.SetEventos(eventoRepo)
@@ -213,5 +215,47 @@ func TestExcluirCategoriaComChamado(t *testing.T) {
 	}
 	if err := a.catSvc.Excluir(cid); err == nil {
 		t.Fatal("excluir categoria com chamado deveria falhar")
+	}
+}
+
+func TestCampoObrigatorioDinamico(t *testing.T) {
+	a := novoAmbChamado(t)
+	cat, err := a.catSvc.Criar(services.EntradaCategoriaChamado{Nome: "Impressora", Ativo: true})
+	if err != nil {
+		t.Fatalf("categoria: %v", err)
+	}
+	campo := &models.CampoCategoriaChamado{
+		CategoriaChamadoID: cat.ID, Chave: "modelo", Nome: "Modelo",
+		Tipo: models.CampoTexto, Obrigatorio: true,
+	}
+	if err := a.db.Create(campo).Error; err != nil {
+		t.Fatalf("campo: %v", err)
+	}
+
+	// Sem valor no campo obrigatório → erro de validação na chave campo_<id>.
+	_, err = a.osSvc.Criar(services.EntradaOS{
+		Assunto: "X", DefeitoRelatado: "y", Prioridade: "normal",
+		AbertoPorID: a.adminID, CategoriaChamadoID: &cat.ID,
+	})
+	ev, ok := err.(*services.ErroValidacao)
+	if !ok {
+		t.Fatalf("esperava ErroValidacao, veio %v", err)
+	}
+	chave := fmt.Sprintf("campo_%d", campo.ID)
+	if ev.Campos[chave] == "" {
+		t.Fatalf("esperava erro em %s, campos=%v", chave, ev.Campos)
+	}
+
+	// Com valor → cria e persiste o atributo.
+	os, err := a.osSvc.Criar(services.EntradaOS{
+		Assunto: "X", DefeitoRelatado: "y", Prioridade: "normal",
+		AbertoPorID: a.adminID, CategoriaChamadoID: &cat.ID,
+		Atributos: []services.AtributoChamado{{CampoID: campo.ID, Valor: "HP M404"}},
+	})
+	if err != nil {
+		t.Fatalf("criar com atributo: %v", err)
+	}
+	if len(os.Atributos) != 1 || os.Atributos[0].Valor != "HP M404" {
+		t.Fatalf("atributo não persistido: %+v", os.Atributos)
 	}
 }

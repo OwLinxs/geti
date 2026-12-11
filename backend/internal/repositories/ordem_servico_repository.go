@@ -16,6 +16,7 @@ type FiltroOrdemServico struct {
 	TecnicoID          *uint
 	CategoriaChamadoID *uint
 	AbertoPorID        *uint // filtra pelos chamados abertos por um usuário (portal)
+	SolicitanteID      *uint // filtra pelos chamados de um servidor (portal do servidor)
 	ReferenciaExterna  string
 	Contato            string // filtra pelo telefone/WhatsApp do solicitante
 	Busca              string // texto livre: número, equipamento, defeito, solicitante
@@ -100,6 +101,10 @@ func (r *ordemServicoRepository) preloads(q *gorm.DB) *gorm.DB {
 		Preload("Solicitante").
 		Preload("Tecnico").
 		Preload("AbertoPor").
+		Preload("Atributos", func(db *gorm.DB) *gorm.DB {
+			return db.Order("id ASC")
+		}).
+		Preload("Atributos.Campo").
 		Preload("Passos", func(db *gorm.DB) *gorm.DB {
 			return db.Order("ordem ASC, id ASC")
 		})
@@ -190,6 +195,9 @@ func (r *ordemServicoRepository) Listar(f FiltroOrdemServico) ([]models.OrdemSer
 	}
 	if f.AbertoPorID != nil {
 		q = q.Where("aberto_por_id = ?", *f.AbertoPorID)
+	}
+	if f.SolicitanteID != nil {
+		q = q.Where("solicitante_id = ?", *f.SolicitanteID)
 	}
 	if f.ReferenciaExterna != "" {
 		q = q.Where("referencia_externa = ?", f.ReferenciaExterna)

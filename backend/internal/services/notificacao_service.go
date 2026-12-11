@@ -13,7 +13,12 @@ type NotificacaoService struct {
 	repo        repositories.NotificacaoRepository
 	usuarioRepo repositories.UsuarioRepository
 	cfgSvc      *ConfiguracaoService
+	pushSvc     *PushService
 }
+
+// SetPush injeta o serviço de Web Push (opcional). Quando ausente, só há
+// notificação in-app/e-mail.
+func (s *NotificacaoService) SetPush(p *PushService) { s.pushSvc = p }
 
 func NewNotificacaoService(
 	repo repositories.NotificacaoRepository,
@@ -103,6 +108,20 @@ func (s *NotificacaoService) emitir(dest []models.Usuario, titulo, msg, tipo str
 	}
 	if err := s.repo.CriarVarias(ns); err != nil {
 		log.Printf("[notif] falha ao gravar notificações: %v", err)
+	}
+
+	// Web Push (best-effort, assíncrono) aos destinatários.
+	if s.pushSvc != nil {
+		ids := make([]uint, 0, len(dest))
+		for _, u := range dest {
+			ids = append(ids, u.ID)
+		}
+		s.pushSvc.Enviar(ids, CargaPush{
+			Titulo:    titulo,
+			Mensagem:  msg,
+			RecursoID: recursoID,
+			Tipo:      tipo,
+		})
 	}
 
 	cfg := s.config()

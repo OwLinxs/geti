@@ -16,61 +16,68 @@ type Container struct {
 	DB     *gorm.DB
 
 	// Services (expostos para uso em seed/testes).
-	UsuarioService          *services.UsuarioService
-	PermissaoService        *services.PermissaoService
-	AuthService             *services.AuthService
-	CategoriaService        *services.CategoriaService
-	CampoCategoriaService   *services.CampoCategoriaService
-	InventarioService       *services.InventarioService
-	SetorService            *services.SetorService
-	ServidorService         *services.ServidorService
-	ItemService             *services.ItemService
-	MovimentacaoService     *services.MovimentacaoService
-	TermoService            *services.TermoService
-	RelatorioService        *services.RelatorioService
-	AuditoriaService        *services.AuditoriaService
-	OrdemServicoService     *services.OrdemServicoService
-	MensagemService         *services.MensagemService
-	CategoriaChamadoService *services.CategoriaChamadoService
-	ConfiguracaoService     *services.ConfiguracaoService
-	NotificacaoService      *services.NotificacaoService
-	AlertaVencimentoService *services.AlertaVencimentoService
-	RespostaRapidaService   *services.RespostaRapidaService
-	ConhecimentoService     *services.ConhecimentoService
-	FornecedorService       *services.FornecedorService
-	ContratoService         *services.ContratoService
-	ReservaService          *services.ReservaService
+	UsuarioService               *services.UsuarioService
+	PermissaoService             *services.PermissaoService
+	AuthService                  *services.AuthService
+	ServidorAuthService          *services.ServidorAuthService
+	CategoriaService             *services.CategoriaService
+	CampoCategoriaService        *services.CampoCategoriaService
+	CampoCategoriaChamadoService *services.CampoCategoriaChamadoService
+	InventarioService            *services.InventarioService
+	SetorService                 *services.SetorService
+	ServidorService              *services.ServidorService
+	ItemService                  *services.ItemService
+	MovimentacaoService          *services.MovimentacaoService
+	TermoService                 *services.TermoService
+	RelatorioService             *services.RelatorioService
+	AuditoriaService             *services.AuditoriaService
+	OrdemServicoService          *services.OrdemServicoService
+	MensagemService              *services.MensagemService
+	CategoriaChamadoService      *services.CategoriaChamadoService
+	ConfiguracaoService          *services.ConfiguracaoService
+	NotificacaoService           *services.NotificacaoService
+	PushService                  *services.PushService
+	AlertaVencimentoService      *services.AlertaVencimentoService
+	RespostaRapidaService        *services.RespostaRapidaService
+	ConhecimentoService          *services.ConhecimentoService
+	FornecedorService            *services.FornecedorService
+	ContratoService              *services.ContratoService
+	ReservaService               *services.ReservaService
 
 	// Handlers.
-	HealthHandler           *handlers.HealthHandler
-	AuthHandler             *handlers.AuthHandler
-	UsuarioHandler          *handlers.UsuarioHandler
-	PermissaoHandler        *handlers.PermissaoHandler
-	CategoriaHandler        *handlers.CategoriaHandler
-	CampoCategoriaHandler   *handlers.CampoCategoriaHandler
-	SetorHandler            *handlers.SetorHandler
-	ServidorHandler         *handlers.ServidorHandler
-	ItemHandler             *handlers.ItemHandler
-	ItemFotoHandler         *handlers.ItemFotoHandler
-	MovimentacaoHandler     *handlers.MovimentacaoHandler
-	TermoHandler            *handlers.TermoHandler
-	RelatorioHandler        *handlers.RelatorioHandler
-	AuditoriaHandler        *handlers.AuditoriaHandler
-	OrdemServicoHandler     *handlers.OrdemServicoHandler
-	MensagemHandler         *handlers.MensagemHandler
-	MeusChamadosHandler     *handlers.MeusChamadosHandler
-	CategoriaChamadoHandler *handlers.CategoriaChamadoHandler
-	ConfiguracaoHandler     *handlers.ConfiguracaoHandler
-	NotificacaoHandler      *handlers.NotificacaoHandler
-	RespostaRapidaHandler   *handlers.RespostaRapidaHandler
-	ConhecimentoHandler     *handlers.ConhecimentoHandler
-	FornecedorHandler       *handlers.FornecedorHandler
-	ContratoHandler         *handlers.ContratoHandler
-	ReservaHandler          *handlers.ReservaHandler
-	IntegracaoHandler       *handlers.IntegracaoHandler
-	InventarioHandler       *handlers.InventarioHandler
-	ZapGovHandler           *handlers.ZapGovHandler
-	MidiaHandler            *handlers.MidiaHandler
+	HealthHandler                *handlers.HealthHandler
+	AuthHandler                  *handlers.AuthHandler
+	UsuarioHandler               *handlers.UsuarioHandler
+	PermissaoHandler             *handlers.PermissaoHandler
+	CategoriaHandler             *handlers.CategoriaHandler
+	CampoCategoriaHandler        *handlers.CampoCategoriaHandler
+	CampoCategoriaChamadoHandler *handlers.CampoCategoriaChamadoHandler
+	SetorHandler                 *handlers.SetorHandler
+	ServidorHandler              *handlers.ServidorHandler
+	ItemHandler                  *handlers.ItemHandler
+	ItemFotoHandler              *handlers.ItemFotoHandler
+	MovimentacaoHandler          *handlers.MovimentacaoHandler
+	TermoHandler                 *handlers.TermoHandler
+	RelatorioHandler             *handlers.RelatorioHandler
+	AuditoriaHandler             *handlers.AuditoriaHandler
+	OrdemServicoHandler          *handlers.OrdemServicoHandler
+	MensagemHandler              *handlers.MensagemHandler
+	MeusChamadosHandler          *handlers.MeusChamadosHandler
+	PortalAuthHandler            *handlers.PortalAuthHandler
+	PortalServidorHandler        *handlers.PortalServidorHandler
+	CategoriaChamadoHandler      *handlers.CategoriaChamadoHandler
+	ConfiguracaoHandler          *handlers.ConfiguracaoHandler
+	NotificacaoHandler           *handlers.NotificacaoHandler
+	PushHandler                  *handlers.PushHandler
+	RespostaRapidaHandler        *handlers.RespostaRapidaHandler
+	ConhecimentoHandler          *handlers.ConhecimentoHandler
+	FornecedorHandler            *handlers.FornecedorHandler
+	ContratoHandler              *handlers.ContratoHandler
+	ReservaHandler               *handlers.ReservaHandler
+	IntegracaoHandler            *handlers.IntegracaoHandler
+	InventarioHandler            *handlers.InventarioHandler
+	ZapGovHandler                *handlers.ZapGovHandler
+	MidiaHandler                 *handlers.MidiaHandler
 }
 
 func New(cfg *config.Config, db *gorm.DB) *Container {
@@ -106,6 +113,7 @@ func New(cfg *config.Config, db *gorm.DB) *Container {
 	inventarioSvc := services.NewInventarioService(itemRepo, categoriaRepo, campoCategoriaRepo, setorRepo)
 	setorSvc := services.NewSetorService(setorRepo)
 	servidorSvc := services.NewServidorService(servidorRepo, setorRepo)
+	servidorAuthSvc := services.NewServidorAuthService(servidorRepo, cfg.JWTSecret, cfg.JWTExpiresIn)
 	itemFotoRepo := repositories.NewItemFotoRepository(db)
 	itemFotoSvc := services.NewItemFotoService(itemFotoRepo, itemRepo, cfg)
 	itemSvc := services.NewItemService(itemRepo, categoriaRepo, setorRepo, servidorRepo, movRepo, termoRepo)
@@ -118,10 +126,15 @@ func New(cfg *config.Config, db *gorm.DB) *Container {
 	relatorioSvc := services.NewRelatorioService(itemRepo, movRepo, setorRepo, cfg)
 	auditoriaSvc := services.NewAuditoriaService(auditoriaRepo)
 	categoriaChamadoSvc := services.NewCategoriaChamadoService(categoriaChamadoRepo)
+	campoCategoriaChamadoRepo := repositories.NewCampoCategoriaChamadoRepository(db)
+	campoCategoriaChamadoSvc := services.NewCampoCategoriaChamadoService(campoCategoriaChamadoRepo, categoriaChamadoRepo)
 	configuracaoSvc := services.NewConfiguracaoService(configuracaoRepo)
 	notificacaoSvc := services.NewNotificacaoService(notificacaoRepo, usuarioRepo, configuracaoSvc)
+	pushRepo := repositories.NewPushInscricaoRepository(db)
+	pushSvc := services.NewPushService(pushRepo, cfg)
+	notificacaoSvc.SetPush(pushSvc)
 	respostaRapidaSvc := services.NewRespostaRapidaService(respostaRapidaRepo)
-	ordemServicoSvc := services.NewOrdemServicoService(ordemServicoRepo, itemRepo, setorRepo, servidorRepo, usuarioRepo, categoriaChamadoRepo, cfg)
+	ordemServicoSvc := services.NewOrdemServicoService(ordemServicoRepo, itemRepo, setorRepo, servidorRepo, usuarioRepo, categoriaChamadoRepo, campoCategoriaChamadoRepo, cfg)
 	mensagemSvc := services.NewMensagemService(mensagemRepo, ordemServicoRepo, cfg)
 	conhecimentoSvc := services.NewConhecimentoService(conhecimentoRepo)
 
@@ -148,61 +161,68 @@ func New(cfg *config.Config, db *gorm.DB) *Container {
 
 	// Handlers
 	return &Container{
-		Config:                  cfg,
-		DB:                      db,
-		UsuarioService:          usuarioSvc,
-		PermissaoService:        permissaoSvc,
-		AuthService:             authSvc,
-		CategoriaService:        categoriaSvc,
-		CampoCategoriaService:   campoCategoriaSvc,
-		InventarioService:       inventarioSvc,
-		SetorService:            setorSvc,
-		ServidorService:         servidorSvc,
-		ItemService:             itemSvc,
-		MovimentacaoService:     movSvc,
-		TermoService:            termoSvc,
-		RelatorioService:        relatorioSvc,
-		AuditoriaService:        auditoriaSvc,
-		OrdemServicoService:     ordemServicoSvc,
-		MensagemService:         mensagemSvc,
-		CategoriaChamadoService: categoriaChamadoSvc,
-		ConfiguracaoService:     configuracaoSvc,
-		NotificacaoService:      notificacaoSvc,
-		AlertaVencimentoService: alertaVencimentoSvc,
-		RespostaRapidaService:   respostaRapidaSvc,
-		ConhecimentoService:     conhecimentoSvc,
-		FornecedorService:       fornecedorSvc,
-		ContratoService:         contratoSvc,
-		ReservaService:          reservaSvc,
+		Config:                       cfg,
+		DB:                           db,
+		UsuarioService:               usuarioSvc,
+		PermissaoService:             permissaoSvc,
+		AuthService:                  authSvc,
+		ServidorAuthService:          servidorAuthSvc,
+		CategoriaService:             categoriaSvc,
+		CampoCategoriaService:        campoCategoriaSvc,
+		CampoCategoriaChamadoService: campoCategoriaChamadoSvc,
+		InventarioService:            inventarioSvc,
+		SetorService:                 setorSvc,
+		ServidorService:              servidorSvc,
+		ItemService:                  itemSvc,
+		MovimentacaoService:          movSvc,
+		TermoService:                 termoSvc,
+		RelatorioService:             relatorioSvc,
+		AuditoriaService:             auditoriaSvc,
+		OrdemServicoService:          ordemServicoSvc,
+		MensagemService:              mensagemSvc,
+		CategoriaChamadoService:      categoriaChamadoSvc,
+		ConfiguracaoService:          configuracaoSvc,
+		NotificacaoService:           notificacaoSvc,
+		PushService:                  pushSvc,
+		AlertaVencimentoService:      alertaVencimentoSvc,
+		RespostaRapidaService:        respostaRapidaSvc,
+		ConhecimentoService:          conhecimentoSvc,
+		FornecedorService:            fornecedorSvc,
+		ContratoService:              contratoSvc,
+		ReservaService:               reservaSvc,
 
-		HealthHandler:           handlers.NewHealthHandler(db),
-		AuthHandler:             handlers.NewAuthHandler(authSvc, usuarioSvc, permissaoSvc),
-		UsuarioHandler:          handlers.NewUsuarioHandler(usuarioSvc),
-		PermissaoHandler:        handlers.NewPermissaoHandler(permissaoSvc),
-		CategoriaHandler:        handlers.NewCategoriaHandler(categoriaSvc),
-		CampoCategoriaHandler:   handlers.NewCampoCategoriaHandler(campoCategoriaSvc),
-		SetorHandler:            handlers.NewSetorHandler(setorSvc),
-		ServidorHandler:         handlers.NewServidorHandler(servidorSvc),
-		ItemHandler:             handlers.NewItemHandler(itemSvc, movSvc),
-		ItemFotoHandler:         handlers.NewItemFotoHandler(itemFotoSvc, cfg.JWTSecret),
-		MovimentacaoHandler:     handlers.NewMovimentacaoHandler(movSvc),
-		TermoHandler:            handlers.NewTermoHandler(termoSvc),
-		RelatorioHandler:        handlers.NewRelatorioHandler(relatorioSvc),
-		AuditoriaHandler:        handlers.NewAuditoriaHandler(auditoriaSvc),
-		OrdemServicoHandler:     handlers.NewOrdemServicoHandler(ordemServicoSvc),
-		MensagemHandler:         handlers.NewMensagemHandler(mensagemSvc),
-		MeusChamadosHandler:     handlers.NewMeusChamadosHandler(ordemServicoSvc, mensagemSvc),
-		CategoriaChamadoHandler: handlers.NewCategoriaChamadoHandler(categoriaChamadoSvc),
-		ConfiguracaoHandler:     handlers.NewConfiguracaoHandler(configuracaoSvc),
-		NotificacaoHandler:      handlers.NewNotificacaoHandler(notificacaoSvc),
-		RespostaRapidaHandler:   handlers.NewRespostaRapidaHandler(respostaRapidaSvc),
-		ConhecimentoHandler:     handlers.NewConhecimentoHandler(conhecimentoSvc),
-		FornecedorHandler:       handlers.NewFornecedorHandler(fornecedorSvc),
-		ContratoHandler:         handlers.NewContratoHandler(contratoSvc),
-		ReservaHandler:          handlers.NewReservaHandler(reservaSvc),
-		IntegracaoHandler:       handlers.NewIntegracaoHandler(ordemServicoSvc),
-		InventarioHandler:       handlers.NewInventarioHandler(inventarioSvc),
-		ZapGovHandler:           handlers.NewZapGovHandler(ordemServicoSvc, mensagemSvc),
-		MidiaHandler:            handlers.NewMidiaHandler(mensagemSvc, cfg.JWTSecret),
+		HealthHandler:                handlers.NewHealthHandler(db),
+		AuthHandler:                  handlers.NewAuthHandler(authSvc, usuarioSvc, permissaoSvc),
+		UsuarioHandler:               handlers.NewUsuarioHandler(usuarioSvc),
+		PermissaoHandler:             handlers.NewPermissaoHandler(permissaoSvc),
+		CategoriaHandler:             handlers.NewCategoriaHandler(categoriaSvc),
+		CampoCategoriaHandler:        handlers.NewCampoCategoriaHandler(campoCategoriaSvc),
+		CampoCategoriaChamadoHandler: handlers.NewCampoCategoriaChamadoHandler(campoCategoriaChamadoSvc),
+		SetorHandler:                 handlers.NewSetorHandler(setorSvc),
+		ServidorHandler:              handlers.NewServidorHandler(servidorSvc),
+		ItemHandler:                  handlers.NewItemHandler(itemSvc, movSvc),
+		ItemFotoHandler:              handlers.NewItemFotoHandler(itemFotoSvc, cfg.JWTSecret),
+		MovimentacaoHandler:          handlers.NewMovimentacaoHandler(movSvc),
+		TermoHandler:                 handlers.NewTermoHandler(termoSvc),
+		RelatorioHandler:             handlers.NewRelatorioHandler(relatorioSvc),
+		AuditoriaHandler:             handlers.NewAuditoriaHandler(auditoriaSvc),
+		OrdemServicoHandler:          handlers.NewOrdemServicoHandler(ordemServicoSvc),
+		MensagemHandler:              handlers.NewMensagemHandler(mensagemSvc),
+		MeusChamadosHandler:          handlers.NewMeusChamadosHandler(ordemServicoSvc, mensagemSvc),
+		PortalAuthHandler:            handlers.NewPortalAuthHandler(servidorAuthSvc),
+		PortalServidorHandler:        handlers.NewPortalServidorHandler(ordemServicoSvc, mensagemSvc, categoriaChamadoSvc, campoCategoriaChamadoSvc, servidorSvc),
+		CategoriaChamadoHandler:      handlers.NewCategoriaChamadoHandler(categoriaChamadoSvc),
+		ConfiguracaoHandler:          handlers.NewConfiguracaoHandler(configuracaoSvc),
+		NotificacaoHandler:           handlers.NewNotificacaoHandler(notificacaoSvc),
+		PushHandler:                  handlers.NewPushHandler(pushSvc),
+		RespostaRapidaHandler:        handlers.NewRespostaRapidaHandler(respostaRapidaSvc),
+		ConhecimentoHandler:          handlers.NewConhecimentoHandler(conhecimentoSvc),
+		FornecedorHandler:            handlers.NewFornecedorHandler(fornecedorSvc),
+		ContratoHandler:              handlers.NewContratoHandler(contratoSvc),
+		ReservaHandler:               handlers.NewReservaHandler(reservaSvc),
+		IntegracaoHandler:            handlers.NewIntegracaoHandler(ordemServicoSvc),
+		InventarioHandler:            handlers.NewInventarioHandler(inventarioSvc),
+		ZapGovHandler:                handlers.NewZapGovHandler(ordemServicoSvc, mensagemSvc),
+		MidiaHandler:                 handlers.NewMidiaHandler(mensagemSvc, cfg.JWTSecret),
 	}
 }

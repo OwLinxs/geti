@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/pmfb/sige-ti/internal/models"
 	"gorm.io/gorm"
@@ -11,6 +12,9 @@ type ServidorRepository interface {
 	Criar(s *models.Servidor) error
 	BuscarPorID(id uint) (*models.Servidor, error)
 	BuscarPorMatricula(matricula string) (*models.Servidor, error)
+	// BuscarPorEmail localiza pelo e-mail do portal (case-insensitive). E-mail
+	// vazio nunca casa. Devolve ErrNaoEncontrado se não achar.
+	BuscarPorEmail(email string) (*models.Servidor, error)
 	Listar() ([]models.Servidor, error)
 	Atualizar(s *models.Servidor) error
 	Remover(id uint) error
@@ -43,6 +47,21 @@ func (r *servidorRepository) BuscarPorID(id uint) (*models.Servidor, error) {
 func (r *servidorRepository) BuscarPorMatricula(matricula string) (*models.Servidor, error) {
 	var s models.Servidor
 	if err := r.db.Where("matricula = ?", matricula).First(&s).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrNaoEncontrado
+		}
+		return nil, err
+	}
+	return &s, nil
+}
+
+func (r *servidorRepository) BuscarPorEmail(email string) (*models.Servidor, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" {
+		return nil, ErrNaoEncontrado
+	}
+	var s models.Servidor
+	if err := r.db.Where("LOWER(email) = ?", email).First(&s).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrNaoEncontrado
 		}

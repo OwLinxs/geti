@@ -30,8 +30,26 @@ type ordemServicoRequest struct {
 	DefeitoRelatado          string `json:"defeito_relatado"`
 	Diagnostico              string `json:"diagnostico"`
 	SolucaoAplicada          string `json:"solucao_aplicada"`
-	Prioridade               string `json:"prioridade"`
-	TecnicoID                *uint  `json:"tecnico_id"`
+	Prioridade               string          `json:"prioridade"`
+	TecnicoID                *uint           `json:"tecnico_id"`
+	Atributos                []atributoReq   `json:"atributos"`
+}
+
+// atributoReq é o valor de um campo customizado enviado na abertura da OS.
+type atributoReq struct {
+	CampoID uint   `json:"campo_id"`
+	Valor   string `json:"valor"`
+}
+
+func mapAtributos(in []atributoReq) []services.AtributoChamado {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]services.AtributoChamado, 0, len(in))
+	for _, a := range in {
+		out = append(out, services.AtributoChamado{CampoID: a.CampoID, Valor: a.Valor})
+	}
+	return out
 }
 
 func (r ordemServicoRequest) toEntrada() services.EntradaOS {
@@ -47,6 +65,7 @@ func (r ordemServicoRequest) toEntrada() services.EntradaOS {
 		SolucaoAplicada:          r.SolucaoAplicada,
 		Prioridade:               r.Prioridade,
 		TecnicoID:                r.TecnicoID,
+		Atributos:                mapAtributos(r.Atributos),
 	}
 }
 

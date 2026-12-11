@@ -40,7 +40,13 @@ import type { Item, OrdemServico, Usuario } from "@/types";
 const TODOS = "todos";
 const TAMANHO = 20;
 
-export default function Manutencao() {
+export default function Manutencao({
+  embutido = false,
+  recarregarKey = 0,
+}: {
+  embutido?: boolean;
+  recarregarKey?: number;
+} = {}) {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { ehAdministrador, usuario } = useAuth();
@@ -84,7 +90,7 @@ export default function Manutencao() {
       .finally(() => setCarregando(false));
   }, [pagina, statusFiltro, meus, usuario, toast]);
 
-  React.useEffect(carregar, [carregar]);
+  React.useEffect(carregar, [carregar, recarregarKey]);
 
   async function exportar() {
     setExportando(true);
@@ -122,29 +128,31 @@ export default function Manutencao() {
 
   return (
     <div>
-      <PageHeader
-        titulo="Manutenção"
-        descricao="Ordens de serviço de manutenção de equipamentos."
-        acao={
-          <>
-            <Button variant="outline" onClick={() => navigate("/manutencao/dashboard")}>
-              <BarChart3 className="h-4 w-4" /> Dashboard
-            </Button>
-            <Button variant="outline" onClick={() => navigate("/manutencao/kanban")}>
-              <LayoutGrid className="h-4 w-4" /> Kanban
-            </Button>
-            <Button variant="outline" onClick={exportar} disabled={exportando}>
-              <FileSpreadsheet className="h-4 w-4" /> Exportar
-            </Button>
-            <Button onClick={() => setFormAberto(true)}>
-              <Plus className="h-4 w-4" /> Nova OS
-            </Button>
-          </>
-        }
-      />
+      {!embutido && (
+        <PageHeader
+          titulo="Manutenção"
+          descricao="Ordens de serviço de manutenção de equipamentos."
+          acao={
+            <>
+              <Button variant="outline" onClick={() => navigate("/manutencao/dashboard")}>
+                <BarChart3 className="h-4 w-4" /> Dashboard
+              </Button>
+              <Button variant="outline" onClick={() => navigate("/manutencao/kanban")}>
+                <LayoutGrid className="h-4 w-4" /> Kanban
+              </Button>
+              <Button variant="outline" onClick={exportar} disabled={exportando}>
+                <FileSpreadsheet className="h-4 w-4" /> Exportar
+              </Button>
+              <Button onClick={() => setFormAberto(true)}>
+                <Plus className="h-4 w-4" /> Nova OS
+              </Button>
+            </>
+          }
+        />
+      )}
 
       {/* Filtro por status. */}
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <FiltroBotao
           ativo={statusFiltro === TODOS}
           onClick={() => {
@@ -176,6 +184,17 @@ export default function Manutencao() {
         >
           Meus chamados
         </FiltroBotao>
+        {embutido && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-auto"
+            onClick={exportar}
+            disabled={exportando}
+          >
+            <FileSpreadsheet className="h-4 w-4" /> Exportar
+          </Button>
+        )}
       </div>
 
       <Card>
@@ -275,21 +294,23 @@ export default function Manutencao() {
         </div>
       )}
 
-      <OrdemServicoForm
-        aberto={formAberto}
-        ordem={null}
-        itens={itens}
-        setores={setores}
-        servidores={servidores}
-        tecnicos={tecnicos}
-        usuarioAtual={usuario}
-        onFechar={() => setFormAberto(false)}
-        onSalvo={() => {
-          setFormAberto(false);
-          setPagina(1);
-          carregar();
-        }}
-      />
+      {!embutido && (
+        <OrdemServicoForm
+          aberto={formAberto}
+          ordem={null}
+          itens={itens}
+          setores={setores}
+          servidores={servidores}
+          tecnicos={tecnicos}
+          usuarioAtual={usuario}
+          onFechar={() => setFormAberto(false)}
+          onSalvo={() => {
+            setFormAberto(false);
+            setPagina(1);
+            carregar();
+          }}
+        />
+      )}
     </div>
   );
 }

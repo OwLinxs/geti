@@ -26,7 +26,12 @@ import { useToast } from "@/components/ui/toast";
 import { PRIORIDADES_OS } from "@/lib/rotulos";
 import { ordenarComoArvore, prefixoIndentacao } from "@/lib/setores";
 import { cn } from "@/lib/utils";
+import {
+  CamposChamadoDinamicos,
+  montarAtributos,
+} from "@/components/CamposChamadoDinamicos";
 import type {
+  CampoCategoriaChamado,
   CategoriaChamado,
   Item,
   OrdemServico,
@@ -71,6 +76,8 @@ export function OrdemServicoForm({
   const [setorId, setSetorId] = React.useState<string>(SEM);
   const [categoriaId, setCategoriaId] = React.useState<string>(SEM);
   const [categorias, setCategorias] = React.useState<CategoriaChamado[]>([]);
+  const [campos, setCampos] = React.useState<CampoCategoriaChamado[]>([]);
+  const [valores, setValores] = React.useState<Record<number, string>>({});
   const [solicitanteId, setSolicitanteId] = React.useState<string>(SEM);
   const [defeito, setDefeito] = React.useState("");
   const [diagnostico, setDiagnostico] = React.useState("");
@@ -142,12 +149,25 @@ export function OrdemServicoForm({
       setTecnicoId(
         tecnicos.length === 0 && usuarioAtual ? String(usuarioAtual.id) : SEM
       );
-      // Abertura manual exige categoria/técnico/departamento/solicitante →
-      // já abre a seção para o usuário preencher.
-      setAvancado(true);
+      // Abertura rápida: classificação (prioridade/técnico/depto) recolhida.
+      setAvancado(false);
     }
     setErros({});
   }, [aberto, ordem, tecnicos.length, usuarioAtual]);
+
+  // Campos customizados da categoria (apenas na abertura; a edição não os altera).
+  React.useEffect(() => {
+    if (ordem || categoriaId === SEM) {
+      setCampos([]);
+      setValores({});
+      return;
+    }
+    categoriasChamadoApi
+      .listarCampos(Number(categoriaId))
+      .then(setCampos)
+      .catch(() => setCampos([]));
+    setValores({});
+  }, [categoriaId, ordem]);
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -158,15 +178,11 @@ export function OrdemServicoForm({
       novos.item_id = "Selecione o item do inventário.";
     if (origem === "externa" && !equipDescricao.trim())
       novos.equipamento = "Descreva a máquina externa.";
-    // Abertura (não edição): categoria, técnico, departamento e solicitante
-    // passam a ser obrigatórios.
+    // Abertura rápida (não edição): só categoria e solicitante são obrigatórios.
+    // Técnico e departamento ficam para a classificação posterior.
     if (!ordem) {
       if (categoriaId === SEM)
         novos.categoria_chamado_id = "Selecione a categoria do chamado.";
-      if (tecnicoId === SEM)
-        novos.tecnico_id = "Atribua o técnico responsável.";
-      if (setorId === SEM)
-        novos.setor_id = "Informe o departamento de origem.";
       if (solicitanteId === SEM)
         novos.solicitante_id = "Selecione o solicitante.";
     }
@@ -191,6 +207,8 @@ export function OrdemServicoForm({
       solucao_aplicada: solucao.trim(),
       prioridade: prioridade as OrdemServicoPayload["prioridade"],
       tecnico_id: tecnicoId !== SEM ? Number(tecnicoId) : null,
+      // Atributos customizados só na abertura (a edição não os altera).
+      atributos: ordem ? undefined : montarAtributos(valores),
     };
 
     setSalvando(true);
@@ -300,22 +318,58 @@ export function OrdemServicoForm({
             />
           </FormField>
 
-          <FormField label="Prioridade">
-            <Select value={prioridade} onValueChange={setPrioridade}>
-              <SelectTrigger className="sm:w-56">
-                <SelectValue />
+          {/* Categoria e solicitante: obrigatórios na abertura rápida. */}
+          <FormField
+            label="Categoria do chamado"
+            obrigatorio={!ordem}
+            erro={erros.categoria_chamado_id}
+          >
+            <Select value={categoriaId} onValueChange={setCategoriaId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Selecione a categoria" />
               </SelectTrigger>
               <SelectContent>
-                {PRIORIDADES_OS.map((p) => (
-                  <SelectItem key={p.valor} value={p.valor}>
-                    {p.rotulo}
+                <SelectItem value={SEM}>Não classificado</SelectItem>
+                {categorias.map((cat) => (
+                  <SelectItem key={cat.id} value={String(cat.id)}>
+                    {cat.nome}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </FormField>
 
-          {/* Campos secundários: recolhidos na abertura para agilizar. */}
+          {!ordem && campos.length > 0 && (
+            <div className="rounded-md border border-border bg-muted/20 p-3">
+              <p className="mb-3 text-sm font-medium">
+                Informações da categoria
+              </p>
+              <CamposChamadoDinamicos
+                campos={campos}
+                valores={valores}
+                onChange={(id, v) => setValores((s) => ({ ...s, [id]: v }))}
+                erros={erros}
+              />
+            </div>
+          )}
+
+          <FormField
+            label="Solicitante"
+            obrigatorio={!ordem}
+            erro={erros.solicitante_id}
+          >
+            <Combobox
+              options={opcoesSolicitante}
+              value={solicitanteId}
+              onChange={setSolicitanteId}
+              placeholder="Selecione o solicitante"
+              buscarPlaceholder="Buscar por nome ou matrícula…"
+              vazio="Nenhum servidor encontrado."
+            />
+          </FormField>
+
+          {/* Campos de classificação/atendimento: recolhidos para agilizar a
+              abertura. Preenchidos pela equipe ao classificar/atender. */}
           <button
             type="button"
             onClick={() => setAvancado((v) => !v)}
@@ -326,25 +380,20 @@ export function OrdemServicoForm({
             ) : (
               <ChevronRight className="h-4 w-4" />
             )}
-            Mais opções (categoria, técnico, departamento, solicitante…)
+            Classificação (prioridade, técnico, departamento, diagnóstico…)
           </button>
 
           {avancado && (
             <div className="space-y-4 rounded-md border border-border bg-muted/20 p-3">
-              <FormField
-                label="Categoria do chamado"
-                obrigatorio={!ordem}
-                erro={erros.categoria_chamado_id}
-              >
-                <Select value={categoriaId} onValueChange={setCategoriaId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecione a categoria" />
+              <FormField label="Prioridade">
+                <Select value={prioridade} onValueChange={setPrioridade}>
+                  <SelectTrigger className="sm:w-56">
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={SEM}>Não classificado</SelectItem>
-                    {categorias.map((cat) => (
-                      <SelectItem key={cat.id} value={String(cat.id)}>
-                        {cat.nome}
+                    {PRIORIDADES_OS.map((p) => (
+                      <SelectItem key={p.valor} value={p.valor}>
+                        {p.rotulo}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -354,7 +403,6 @@ export function OrdemServicoForm({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <FormField
                   label="Técnico responsável"
-                  obrigatorio={!ordem}
                   erro={erros.tecnico_id}
                 >
                   <Select value={tecnicoId} onValueChange={setTecnicoId}>
@@ -374,7 +422,6 @@ export function OrdemServicoForm({
 
                 <FormField
                   label="Departamento de origem"
-                  obrigatorio={!ordem}
                   erro={erros.setor_id}
                 >
                   <Select value={setorId} onValueChange={setSetorId}>
@@ -393,21 +440,6 @@ export function OrdemServicoForm({
                   </Select>
                 </FormField>
               </div>
-
-              <FormField
-                label="Solicitante"
-                obrigatorio={!ordem}
-                erro={erros.solicitante_id}
-              >
-                <Combobox
-                  options={opcoesSolicitante}
-                  value={solicitanteId}
-                  onChange={setSolicitanteId}
-                  placeholder="Selecione o solicitante"
-                  buscarPlaceholder="Buscar por nome ou matrícula…"
-                  vazio="Nenhum servidor encontrado."
-                />
-              </FormField>
 
               <FormField label="Diagnóstico" htmlFor="diagnostico">
                 <Textarea

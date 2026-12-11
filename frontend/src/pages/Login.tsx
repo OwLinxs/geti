@@ -107,9 +107,9 @@ export default function Login() {
             <button
               type="button"
               className="font-medium text-primary hover:underline"
-              onClick={() => navigate("/registrar")}
+              onClick={() => navigate("/portal/login")}
             >
-              Criar conta
+              Acessar o portal do solicitante
             </button>
           </p>
         </div>

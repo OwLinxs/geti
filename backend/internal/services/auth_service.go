@@ -72,12 +72,24 @@ func dominiosPermitidos(csv string) []string {
 }
 
 // Claims carregadas no token. Mantemos o mínimo necessário (id, perfil, nome).
+//
+// Dois realms de autenticação compartilham esta struct e o mesmo segredo, mas
+// são isolados por Tipo: vazio = equipe/usuário (UsuarioID), "servidor" =
+// portal do solicitante (ServidorID). O middleware da equipe rejeita tokens de
+// servidor e vice-versa — um token nunca cruza de realm.
 type Claims struct {
 	UsuarioID uint          `json:"uid"`
 	Perfil    models.Perfil `json:"perfil"`
 	Nome      string        `json:"nome"`
+	// Tipo do token: "" (equipe/usuário) ou "servidor" (portal do solicitante).
+	Tipo string `json:"tipo,omitempty"`
+	// ServidorID é preenchido apenas em tokens de servidor (Tipo="servidor").
+	ServidorID uint `json:"sid,omitempty"`
 	jwt.RegisteredClaims
 }
+
+// TokenServidor é o tipo de token do portal do solicitante.
+const TokenServidor = "servidor"
 
 // ResultadoLogin é devolvido após autenticação bem-sucedida.
 type ResultadoLogin struct {
