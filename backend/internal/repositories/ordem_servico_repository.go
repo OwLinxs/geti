@@ -97,6 +97,7 @@ func (r *ordemServicoRepository) preloads(q *gorm.DB) *gorm.DB {
 	return q.
 		Preload("Item").
 		Preload("Setor").
+		Preload("Unidade").
 		Preload("CategoriaChamado").
 		Preload("Solicitante").
 		Preload("Tecnico").

@@ -24,7 +24,7 @@ const ABAS: { valor: Aba; rotulo: string; Icone: typeof List }[] = [
 // Painel (dashboard) por abas internas, com "Abrir chamado" sempre visível.
 export default function Chamados() {
   const { ehAdministrador, usuario } = useAuth();
-  const { setores, servidores } = useReferencias();
+  const { setores, servidores, unidades } = useReferencias();
 
   const [aba, setAba] = React.useState<Aba>("quadro");
   const [formAberto, setFormAberto] = React.useState(false);
@@ -95,6 +95,7 @@ export default function Chamados() {
         itens={itens}
         setores={setores}
         servidores={servidores}
+        unidades={unidades}
         tecnicos={tecnicos}
         usuarioAtual={usuario}
         onFechar={() => setFormAberto(false)}

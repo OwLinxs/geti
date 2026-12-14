@@ -115,6 +115,7 @@ func Setup(cfg *config.Config, ct *container.Container) *gin.Engine {
 		registrarUsuarios(equipe, ct)
 		registrarCategorias(equipe, ct)
 		registrarSetores(equipe, ct)
+		registrarUnidades(equipe, ct)
 		registrarServidores(equipe, ct)
 		registrarItens(equipe, ct)
 		registrarMovimentacoes(equipe, ct)
@@ -190,6 +191,15 @@ func registrarSetores(g *gin.RouterGroup, ct *container.Container) {
 	s.POST("", exigir(ct, models.PermSetoresGerenciar), ct.SetorHandler.Criar)
 	s.PUT("/:id", exigir(ct, models.PermSetoresGerenciar), ct.SetorHandler.Atualizar)
 	s.DELETE("/:id", exigir(ct, models.PermSetoresGerenciar), ct.SetorHandler.Remover)
+}
+
+func registrarUnidades(g *gin.RouterGroup, ct *container.Container) {
+	u := g.Group("/unidades")
+	u.GET("", ct.UnidadeHandler.Listar)
+	u.GET("/:id", ct.UnidadeHandler.BuscarPorID)
+	u.POST("", exigir(ct, models.PermUnidadesGerenciar), ct.UnidadeHandler.Criar)
+	u.PUT("/:id", exigir(ct, models.PermUnidadesGerenciar), ct.UnidadeHandler.Atualizar)
+	u.DELETE("/:id", exigir(ct, models.PermUnidadesGerenciar), ct.UnidadeHandler.Remover)
 }
 
 // registrarPortalServidor registra o portal do solicitante autenticado como

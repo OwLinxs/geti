@@ -95,7 +95,7 @@ export default function OrdemServicoDetalhe() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { ehAdministrador, usuario, pode } = useAuth();
-  const { setores, servidores } = useReferencias();
+  const { setores, servidores, unidades } = useReferencias();
 
   const [os, setOs] = React.useState<OrdemServico | null>(null);
   const [carregando, setCarregando] = React.useState(true);
@@ -466,6 +466,11 @@ export default function OrdemServicoDetalhe() {
             <Campo rotulo="Solicitante">
               {os.solicitante?.nome ?? os.solicitante_nome_snapshot ?? "—"}
             </Campo>
+            {(os.unidade || os.unidade_nome_snapshot) && (
+              <Campo rotulo="Unidade / local">
+                {os.unidade?.nome ?? os.unidade_nome_snapshot}
+              </Campo>
+            )}
             <Campo rotulo="Categoria">
               <Select
                 value={os.categoria_chamado_id?.toString() ?? "0"}
@@ -757,6 +762,7 @@ export default function OrdemServicoDetalhe() {
         itens={itens}
         setores={setores}
         servidores={servidores}
+        unidades={unidades}
         tecnicos={tecnicos}
         usuarioAtual={usuario}
         onFechar={() => setEditAberto(false)}

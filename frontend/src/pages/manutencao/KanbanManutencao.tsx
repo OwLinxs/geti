@@ -219,10 +219,14 @@ export default function KanbanManutencao({
                         </Badge>
                       )}
                       {(os.solicitante?.nome ||
-                        os.solicitante_nome_snapshot) && (
+                        os.solicitante_nome_snapshot ||
+                        os.unidade?.nome ||
+                        os.unidade_nome_snapshot) && (
                         <span className="text-xs text-muted-foreground">
                           {os.solicitante?.nome ??
-                            os.solicitante_nome_snapshot}
+                            os.solicitante_nome_snapshot ??
+                            os.unidade?.nome ??
+                            os.unidade_nome_snapshot}
                         </span>
                       )}
                     </div>

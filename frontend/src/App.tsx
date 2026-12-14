@@ -26,6 +26,7 @@ import ConhecimentoDetalhe from "@/pages/conhecimento/ConhecimentoDetalhe";
 import Relatorios from "@/pages/Relatorios";
 import Categorias from "@/pages/cadastros/Categorias";
 import Setores from "@/pages/cadastros/Setores";
+import Unidades from "@/pages/cadastros/Unidades";
 import Servidores from "@/pages/cadastros/Servidores";
 import Fornecedores from "@/pages/cadastros/Fornecedores";
 import Contratos from "@/pages/cadastros/Contratos";
@@ -80,6 +81,7 @@ export default function App() {
           <Route path="/relatorios" element={<Relatorios />} />
           <Route path="/categorias" element={<Categorias />} />
           <Route path="/setores" element={<Setores />} />
+          <Route path="/unidades" element={<Unidades />} />
           <Route path="/servidores" element={<Servidores />} />
           <Route path="/fornecedores" element={<Fornecedores />} />
           <Route path="/contratos" element={<Contratos />} />

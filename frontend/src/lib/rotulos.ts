@@ -66,6 +66,7 @@ type VarianteBadge =
   | "outline"
   | "success"
   | "warning"
+  | "info"
   | "muted";
 
 export const STATUS_OS: {
@@ -74,7 +75,7 @@ export const STATUS_OS: {
   variante: VarianteBadge;
 }[] = [
   { valor: "aberta", rotulo: "Aberta", variante: "secondary" },
-  { valor: "em_andamento", rotulo: "Em andamento", variante: "default" },
+  { valor: "em_andamento", rotulo: "Em andamento", variante: "info" },
   { valor: "aguardando_peca", rotulo: "Aguardando peça", variante: "warning" },
   { valor: "concluida", rotulo: "Concluída", variante: "success" },
   { valor: "cancelada", rotulo: "Cancelada", variante: "muted" },

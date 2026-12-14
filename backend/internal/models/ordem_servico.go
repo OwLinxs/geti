@@ -110,6 +110,13 @@ type OrdemServico struct {
 	SetorID *uint  `gorm:"index" json:"setor_id,omitempty"`
 	Setor   *Setor `gorm:"foreignKey:SetorID" json:"setor,omitempty"`
 
+	// Unidade/local externo de origem do chamado (UPA, posto, escola...),
+	// usado quando não há um servidor nominalmente identificado. Snapshot do
+	// nome preservado para o documento permanecer fiel se a unidade mudar.
+	UnidadeID           *uint    `gorm:"index" json:"unidade_id,omitempty"`
+	Unidade             *Unidade `gorm:"foreignKey:UnidadeID" json:"unidade,omitempty"`
+	UnidadeNomeSnapshot string   `gorm:"size:120" json:"unidade_nome_snapshot,omitempty"`
+
 	// Atributos customizados preenchidos na abertura (conforme a categoria).
 	Atributos []OrdemServicoAtributo `gorm:"foreignKey:OrdemServicoID" json:"atributos,omitempty"`
 

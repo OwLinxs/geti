@@ -50,7 +50,7 @@ export default function Manutencao({
   const { toast } = useToast();
   const navigate = useNavigate();
   const { ehAdministrador, usuario } = useAuth();
-  const { setores, servidores } = useReferencias();
+  const { setores, servidores, unidades } = useReferencias();
 
   const [lista, setLista] = React.useState<OrdemServico[]>([]);
   const [total, setTotal] = React.useState(0);
@@ -301,6 +301,7 @@ export default function Manutencao({
           itens={itens}
           setores={setores}
           servidores={servidores}
+          unidades={unidades}
           tecnicos={tecnicos}
           usuarioAtual={usuario}
           onFechar={() => setFormAberto(false)}

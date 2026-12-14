@@ -96,6 +96,17 @@ export interface Setor extends Base {
   pai?: Setor | null;
 }
 
+// Unidade/local externo de origem do chamado (UPA, posto de saúde, escola,
+// bairro/região), usada quando não há servidor nominalmente identificado.
+export interface Unidade extends Base {
+  nome: string;
+  sigla?: string;
+  endereco?: string;
+  telefone?: string;
+  observacao?: string;
+  ativo: boolean;
+}
+
 export interface Servidor extends Base {
   nome: string;
   matricula: string;
@@ -278,6 +289,9 @@ export interface OrdemServico extends Base {
   solicitante_id?: number | null;
   solicitante?: Servidor | null;
   solicitante_nome_snapshot?: string;
+  unidade_id?: number | null;
+  unidade?: Unidade | null;
+  unidade_nome_snapshot?: string;
   defeito_relatado: string;
   diagnostico?: string;
   solucao_aplicada?: string;
@@ -598,12 +612,24 @@ export interface OrdemServicoPayload {
   setor_id?: number | null;
   categoria_chamado_id?: number | null;
   solicitante_id?: number | null;
+  unidade_id?: number | null;
+  solicitante_nome?: string;
+  solicitante_contato?: string;
   defeito_relatado: string;
   diagnostico?: string;
   solucao_aplicada?: string;
   prioridade: PrioridadeOS;
   tecnico_id?: number | null;
   atributos?: { campo_id: number; valor: string }[];
+}
+
+export interface UnidadePayload {
+  nome: string;
+  sigla?: string;
+  endereco?: string;
+  telefone?: string;
+  observacao?: string;
+  ativo?: boolean;
 }
 
 export interface PassoPayload {

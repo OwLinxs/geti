@@ -21,6 +21,7 @@ type OrdemServicoService struct {
 	usuarioRepo repositories.UsuarioRepository
 	catRepo     repositories.CategoriaChamadoRepository
 	campoRepo   repositories.CampoCategoriaChamadoRepository
+	unidadeRepo repositories.UnidadeRepository
 	eventoRepo  repositories.EventoChamadoRepository
 	notif       *NotificacaoService
 	configSvc   *ConfiguracaoService
@@ -103,6 +104,7 @@ func NewOrdemServicoService(
 	usuarioRepo repositories.UsuarioRepository,
 	catRepo repositories.CategoriaChamadoRepository,
 	campoRepo repositories.CampoCategoriaChamadoRepository,
+	unidadeRepo repositories.UnidadeRepository,
 	cfg *config.Config,
 ) *OrdemServicoService {
 	return &OrdemServicoService{
@@ -113,6 +115,7 @@ func NewOrdemServicoService(
 		usuarioRepo: usuarioRepo,
 		catRepo:     catRepo,
 		campoRepo:   campoRepo,
+		unidadeRepo: unidadeRepo,
 		cfg:         cfg,
 	}
 }
@@ -126,6 +129,7 @@ type EntradaOS struct {
 	SetorID                  *uint
 	CategoriaChamadoID       *uint
 	SolicitanteID            *uint
+	UnidadeID                *uint // local/unidade externa de origem (opcional)
 	DefeitoRelatado          string
 	Diagnostico              string
 	SolucaoAplicada          string
@@ -194,6 +198,7 @@ func (s *OrdemServicoService) resolverAtributos(
 type dadosValidados struct {
 	item            *models.Item
 	solicitanteNome string
+	unidadeNome     string
 	prioridade      models.PrioridadeOS
 }
 
@@ -212,8 +217,12 @@ func (s *OrdemServicoService) validar(in EntradaOS) (*dadosValidados, error) {
 		if in.CategoriaChamadoID == nil {
 			ev.Add("categoria_chamado_id", "Selecione a categoria do chamado.")
 		}
-		if in.SolicitanteID == nil {
-			ev.Add("solicitante_id", "Selecione o solicitante.")
+		// Origem obrigatória, mas flexível: servidor cadastrado, unidade/local
+		// externo (UPA, posto...) OU nome livre do solicitante. Cobre o caso de
+		// chamados de locais sem servidor nominalmente identificado.
+		if in.SolicitanteID == nil && in.UnidadeID == nil &&
+			strings.TrimSpace(in.SolicitanteNome) == "" {
+			ev.Add("solicitante_id", "Identifique a origem: selecione o solicitante, uma unidade ou informe o nome.")
 		}
 	}
 
@@ -251,6 +260,14 @@ func (s *OrdemServicoService) validar(in EntradaOS) (*dadosValidados, error) {
 			ev.Add("solicitante_id", "Servidor solicitante não encontrado.")
 		} else {
 			d.solicitanteNome = serv.Nome
+		}
+	}
+	if in.UnidadeID != nil && s.unidadeRepo != nil {
+		u, err := s.unidadeRepo.BuscarPorID(*in.UnidadeID)
+		if err != nil {
+			ev.Add("unidade_id", "Unidade de origem não encontrada.")
+		} else {
+			d.unidadeNome = u.Nome
 		}
 	}
 	if in.TecnicoID != nil {
@@ -341,6 +358,8 @@ func (s *OrdemServicoService) Criar(in EntradaOS) (*models.OrdemServico, error) 
 		SolicitanteID:           in.SolicitanteID,
 		SolicitanteNomeSnapshot: nomeSolic,
 		SolicitanteContato:      strings.TrimSpace(in.SolicitanteContato),
+		UnidadeID:               in.UnidadeID,
+		UnidadeNomeSnapshot:     d.unidadeNome,
 		DefeitoRelatado:         strings.TrimSpace(in.DefeitoRelatado),
 		Diagnostico:             strings.TrimSpace(in.Diagnostico),
 		SolucaoAplicada:         strings.TrimSpace(in.SolucaoAplicada),
@@ -594,6 +613,14 @@ func (s *OrdemServicoService) Atualizar(id uint, in EntradaOS) (*models.OrdemSer
 		os.SolicitanteNomeSnapshot = d.solicitanteNome
 	} else if nome := strings.TrimSpace(in.SolicitanteNome); nome != "" {
 		os.SolicitanteNomeSnapshot = nome
+	}
+	os.UnidadeID = in.UnidadeID
+	// Atualiza o snapshot do nome da unidade quando há unidade selecionada;
+	// quando desvinculada, limpa o snapshot.
+	if in.UnidadeID != nil {
+		os.UnidadeNomeSnapshot = d.unidadeNome
+	} else {
+		os.UnidadeNomeSnapshot = ""
 	}
 	if c := strings.TrimSpace(in.SolicitanteContato); c != "" {
 		os.SolicitanteContato = c

@@ -25,6 +25,7 @@ type Container struct {
 	CampoCategoriaChamadoService *services.CampoCategoriaChamadoService
 	InventarioService            *services.InventarioService
 	SetorService                 *services.SetorService
+	UnidadeService               *services.UnidadeService
 	ServidorService              *services.ServidorService
 	ItemService                  *services.ItemService
 	MovimentacaoService          *services.MovimentacaoService
@@ -53,6 +54,7 @@ type Container struct {
 	CampoCategoriaHandler        *handlers.CampoCategoriaHandler
 	CampoCategoriaChamadoHandler *handlers.CampoCategoriaChamadoHandler
 	SetorHandler                 *handlers.SetorHandler
+	UnidadeHandler               *handlers.UnidadeHandler
 	ServidorHandler              *handlers.ServidorHandler
 	ItemHandler                  *handlers.ItemHandler
 	ItemFotoHandler              *handlers.ItemFotoHandler
@@ -86,6 +88,7 @@ func New(cfg *config.Config, db *gorm.DB) *Container {
 	permissaoRepo := repositories.NewPermissaoUsuarioRepository(db)
 	categoriaRepo := repositories.NewCategoriaRepository(db)
 	setorRepo := repositories.NewSetorRepository(db)
+	unidadeRepo := repositories.NewUnidadeRepository(db)
 	servidorRepo := repositories.NewServidorRepository(db)
 	itemRepo := repositories.NewItemRepository(db)
 	movRepo := repositories.NewMovimentacaoRepository(db)
@@ -112,6 +115,7 @@ func New(cfg *config.Config, db *gorm.DB) *Container {
 	campoCategoriaSvc := services.NewCampoCategoriaService(campoCategoriaRepo, categoriaRepo)
 	inventarioSvc := services.NewInventarioService(itemRepo, categoriaRepo, campoCategoriaRepo, setorRepo)
 	setorSvc := services.NewSetorService(setorRepo)
+	unidadeSvc := services.NewUnidadeService(unidadeRepo)
 	servidorSvc := services.NewServidorService(servidorRepo, setorRepo)
 	servidorAuthSvc := services.NewServidorAuthService(servidorRepo, cfg.JWTSecret, cfg.JWTExpiresIn)
 	itemFotoRepo := repositories.NewItemFotoRepository(db)
@@ -134,7 +138,7 @@ func New(cfg *config.Config, db *gorm.DB) *Container {
 	pushSvc := services.NewPushService(pushRepo, cfg)
 	notificacaoSvc.SetPush(pushSvc)
 	respostaRapidaSvc := services.NewRespostaRapidaService(respostaRapidaRepo)
-	ordemServicoSvc := services.NewOrdemServicoService(ordemServicoRepo, itemRepo, setorRepo, servidorRepo, usuarioRepo, categoriaChamadoRepo, campoCategoriaChamadoRepo, cfg)
+	ordemServicoSvc := services.NewOrdemServicoService(ordemServicoRepo, itemRepo, setorRepo, servidorRepo, usuarioRepo, categoriaChamadoRepo, campoCategoriaChamadoRepo, unidadeRepo, cfg)
 	mensagemSvc := services.NewMensagemService(mensagemRepo, ordemServicoRepo, cfg)
 	conhecimentoSvc := services.NewConhecimentoService(conhecimentoRepo)
 
@@ -172,6 +176,7 @@ func New(cfg *config.Config, db *gorm.DB) *Container {
 		CampoCategoriaChamadoService: campoCategoriaChamadoSvc,
 		InventarioService:            inventarioSvc,
 		SetorService:                 setorSvc,
+		UnidadeService:               unidadeSvc,
 		ServidorService:              servidorSvc,
 		ItemService:                  itemSvc,
 		MovimentacaoService:          movSvc,
@@ -199,6 +204,7 @@ func New(cfg *config.Config, db *gorm.DB) *Container {
 		CampoCategoriaHandler:        handlers.NewCampoCategoriaHandler(campoCategoriaSvc),
 		CampoCategoriaChamadoHandler: handlers.NewCampoCategoriaChamadoHandler(campoCategoriaChamadoSvc),
 		SetorHandler:                 handlers.NewSetorHandler(setorSvc),
+		UnidadeHandler:               handlers.NewUnidadeHandler(unidadeSvc),
 		ServidorHandler:              handlers.NewServidorHandler(servidorSvc),
 		ItemHandler:                  handlers.NewItemHandler(itemSvc, movSvc),
 		ItemFotoHandler:              handlers.NewItemFotoHandler(itemFotoSvc, cfg.JWTSecret),

@@ -36,6 +36,7 @@ func novoAmbChamado(t *testing.T) *ambChamado {
 		&models.Usuario{}, &models.Categoria{}, &models.Setor{},
 		&models.Servidor{}, &models.Item{}, &models.CategoriaChamado{},
 		&models.CampoCategoriaChamado{}, &models.OrdemServicoAtributo{},
+		&models.Unidade{},
 		&models.OrdemServico{}, &models.OrdemServicoPasso{},
 		&models.MensagemChamado{}, &models.Configuracao{},
 		&models.Notificacao{}, &models.EventoChamado{},
@@ -49,6 +50,7 @@ func novoAmbChamado(t *testing.T) *ambChamado {
 	servRepo := repositories.NewServidorRepository(db)
 	catChamadoRepo := repositories.NewCategoriaChamadoRepository(db)
 	campoChamadoRepo := repositories.NewCampoCategoriaChamadoRepository(db)
+	unidadeRepo := repositories.NewUnidadeRepository(db)
 	osRepo := repositories.NewOrdemServicoRepository(db)
 	configRepo := repositories.NewConfiguracaoRepository(db)
 	notifRepo := repositories.NewNotificacaoRepository(db)
@@ -57,7 +59,7 @@ func novoAmbChamado(t *testing.T) *ambChamado {
 	configSvc := services.NewConfiguracaoService(configRepo)
 	notifSvc := services.NewNotificacaoService(notifRepo, usuarioRepo, configSvc)
 	catSvc := services.NewCategoriaChamadoService(catChamadoRepo)
-	osSvc := services.NewOrdemServicoService(osRepo, itemRepo, setorRepo, servRepo, usuarioRepo, catChamadoRepo, campoChamadoRepo, &config.Config{})
+	osSvc := services.NewOrdemServicoService(osRepo, itemRepo, setorRepo, servRepo, usuarioRepo, catChamadoRepo, campoChamadoRepo, unidadeRepo, &config.Config{})
 	osSvc.SetNotificador(notifSvc)
 	osSvc.SetConfig(configSvc)
 	osSvc.SetEventos(eventoRepo)

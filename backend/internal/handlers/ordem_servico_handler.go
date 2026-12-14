@@ -27,6 +27,9 @@ type ordemServicoRequest struct {
 	SetorID                  *uint  `json:"setor_id"`
 	CategoriaChamadoID       *uint  `json:"categoria_chamado_id"`
 	SolicitanteID            *uint  `json:"solicitante_id"`
+	UnidadeID                *uint  `json:"unidade_id"`
+	SolicitanteNome          string `json:"solicitante_nome"`
+	SolicitanteContato       string `json:"solicitante_contato"`
 	DefeitoRelatado          string `json:"defeito_relatado"`
 	Diagnostico              string `json:"diagnostico"`
 	SolucaoAplicada          string `json:"solucao_aplicada"`
@@ -60,6 +63,9 @@ func (r ordemServicoRequest) toEntrada() services.EntradaOS {
 		SetorID:                  r.SetorID,
 		CategoriaChamadoID:       r.CategoriaChamadoID,
 		SolicitanteID:            r.SolicitanteID,
+		UnidadeID:                r.UnidadeID,
+		SolicitanteNome:          r.SolicitanteNome,
+		SolicitanteContato:       r.SolicitanteContato,
 		DefeitoRelatado:          r.DefeitoRelatado,
 		Diagnostico:              r.Diagnostico,
 		SolucaoAplicada:          r.SolucaoAplicada,

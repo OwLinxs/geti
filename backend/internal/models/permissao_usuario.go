@@ -32,6 +32,7 @@ const (
 	PermConfigGerenciar       = "config.gerenciar"
 	PermCategoriasGerenciar   = "categorias.gerenciar"
 	PermSetoresGerenciar      = "setores.gerenciar"
+	PermUnidadesGerenciar     = "unidades.gerenciar"
 	PermServidoresExcluir     = "servidores.excluir"
 	PermItensExcluir          = "itens.excluir"
 	PermFornecedoresGerenciar = "fornecedores.gerenciar"
@@ -61,6 +62,7 @@ var catalogoPermissoes = []Permissao{
 	{PermChamadosExcluir, "Excluir chamados", "Chamados", "Excluir ordens de serviço abertas por engano."},
 	{PermChamadosCategorias, "Gerenciar categorias de chamado", "Chamados", "Criar, editar e remover categorias de chamado (com checklist)."},
 	{PermChamadosRespostas, "Gerenciar respostas rápidas", "Chamados", "Criar, editar e remover as respostas rápidas do chat."},
+	{PermUnidadesGerenciar, "Gerenciar unidades", "Chamados", "Criar, editar e remover unidades/locais de origem dos chamados (UPA, postos, escolas)."},
 	{PermConhecimentoExcluir, "Excluir artigos da base", "Chamados", "Excluir artigos da base de conhecimento."},
 }
 

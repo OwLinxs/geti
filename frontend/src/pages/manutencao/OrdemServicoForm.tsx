@@ -38,12 +38,16 @@ import type {
   OrdemServicoPayload,
   Servidor,
   Setor,
+  Unidade,
   Usuario,
 } from "@/types";
 
 const SEM = "0";
 
 type OrigemEquip = "inventario" | "externa";
+// Origem do chamado: servidor cadastrado OU unidade/local externo (sem servidor
+// nominalmente identificado — ex.: UPA, posto de saúde, Cidade Norte).
+type TipoSolicitante = "servidor" | "unidade";
 
 interface Props {
   aberto: boolean;
@@ -51,6 +55,7 @@ interface Props {
   itens: Item[];
   setores: Setor[];
   servidores: Servidor[];
+  unidades: Unidade[]; // unidades/locais ativos para origem sem servidor
   tecnicos: Usuario[]; // lista de técnicos selecionáveis (admin); pode vir vazia
   usuarioAtual: Usuario | null; // fallback de técnico para operador
   onFechar: () => void;
@@ -63,6 +68,7 @@ export function OrdemServicoForm({
   itens,
   setores,
   servidores,
+  unidades,
   tecnicos,
   usuarioAtual,
   onFechar,
@@ -78,7 +84,12 @@ export function OrdemServicoForm({
   const [categorias, setCategorias] = React.useState<CategoriaChamado[]>([]);
   const [campos, setCampos] = React.useState<CampoCategoriaChamado[]>([]);
   const [valores, setValores] = React.useState<Record<number, string>>({});
+  const [tipoSolic, setTipoSolic] =
+    React.useState<TipoSolicitante>("servidor");
   const [solicitanteId, setSolicitanteId] = React.useState<string>(SEM);
+  const [unidadeId, setUnidadeId] = React.useState<string>(SEM);
+  const [solicNome, setSolicNome] = React.useState("");
+  const [solicContato, setSolicContato] = React.useState("");
   const [defeito, setDefeito] = React.useState("");
   const [diagnostico, setDiagnostico] = React.useState("");
   const [solucao, setSolucao] = React.useState("");
@@ -99,6 +110,19 @@ export function OrdemServicoForm({
     if (tecnicos.length > 0) return tecnicos;
     return usuarioAtual ? [usuarioAtual] : [];
   }, [tecnicos, usuarioAtual]);
+
+  // Unidades ativas + a unidade já vinculada à OS (mesmo se desativada), para
+  // não sumir ao editar um chamado antigo.
+  const opcoesUnidade = React.useMemo<Unidade[]>(() => {
+    const lista = [...unidades];
+    if (
+      ordem?.unidade &&
+      !lista.some((u) => u.id === ordem.unidade!.id)
+    ) {
+      lista.push(ordem.unidade);
+    }
+    return lista;
+  }, [unidades, ordem]);
 
   // Opções do solicitante (combobox com busca por nome/matrícula).
   const opcoesSolicitante = React.useMemo<ComboboxOption[]>(
@@ -127,6 +151,10 @@ export function OrdemServicoForm({
         ordem.categoria_chamado_id ? String(ordem.categoria_chamado_id) : SEM
       );
       setSolicitanteId(ordem.solicitante_id ? String(ordem.solicitante_id) : SEM);
+      setUnidadeId(ordem.unidade_id ? String(ordem.unidade_id) : SEM);
+      setTipoSolic(ordem.unidade_id ? "unidade" : "servidor");
+      setSolicNome(ordem.solicitante_id ? "" : ordem.solicitante_nome_snapshot ?? "");
+      setSolicContato(ordem.solicitante_contato ?? "");
       setDefeito(ordem.defeito_relatado);
       setDiagnostico(ordem.diagnostico ?? "");
       setSolucao(ordem.solucao_aplicada ?? "");
@@ -140,7 +168,11 @@ export function OrdemServicoForm({
       setEquipIdent("");
       setSetorId(SEM);
       setCategoriaId(SEM);
+      setTipoSolic("servidor");
       setSolicitanteId(SEM);
+      setUnidadeId(SEM);
+      setSolicNome("");
+      setSolicContato("");
       setDefeito("");
       setDiagnostico("");
       setSolucao("");
@@ -183,8 +215,10 @@ export function OrdemServicoForm({
     if (!ordem) {
       if (categoriaId === SEM)
         novos.categoria_chamado_id = "Selecione a categoria do chamado.";
-      if (solicitanteId === SEM)
+      if (tipoSolic === "servidor" && solicitanteId === SEM)
         novos.solicitante_id = "Selecione o solicitante.";
+      if (tipoSolic === "unidade" && unidadeId === SEM)
+        novos.unidade_id = "Selecione a unidade de origem.";
     }
     if (Object.keys(novos).length) {
       setErros(novos);
@@ -201,7 +235,17 @@ export function OrdemServicoForm({
         origem === "externa" ? equipIdent.trim() : "",
       setor_id: setorId !== SEM ? Number(setorId) : null,
       categoria_chamado_id: categoriaId !== SEM ? Number(categoriaId) : null,
-      solicitante_id: solicitanteId !== SEM ? Number(solicitanteId) : null,
+      solicitante_id:
+        tipoSolic === "servidor" && solicitanteId !== SEM
+          ? Number(solicitanteId)
+          : null,
+      unidade_id:
+        tipoSolic === "unidade" && unidadeId !== SEM
+          ? Number(unidadeId)
+          : null,
+      // Contato opcional (nome/telefone de quem acionou), útil no modo unidade.
+      solicitante_nome: tipoSolic === "unidade" ? solicNome.trim() : "",
+      solicitante_contato: tipoSolic === "unidade" ? solicContato.trim() : "",
       defeito_relatado: defeito.trim(),
       diagnostico: diagnostico.trim(),
       solucao_aplicada: solucao.trim(),
@@ -353,19 +397,76 @@ export function OrdemServicoForm({
             </div>
           )}
 
+          {/* Origem do chamado: servidor cadastrado OU unidade/local externo
+              (quando não há servidor identificado — UPA, posto, Cidade Norte). */}
           <FormField
-            label="Solicitante"
+            label="Solicitante / origem"
             obrigatorio={!ordem}
-            erro={erros.solicitante_id}
+            erro={erros.solicitante_id || erros.unidade_id}
           >
-            <Combobox
-              options={opcoesSolicitante}
-              value={solicitanteId}
-              onChange={setSolicitanteId}
-              placeholder="Selecione o solicitante"
-              buscarPlaceholder="Buscar por nome ou matrícula…"
-              vazio="Nenhum servidor encontrado."
-            />
+            <div className="mb-2 flex gap-2">
+              {(
+                [
+                  ["servidor", "Servidor"],
+                  ["unidade", "Unidade / local"],
+                ] as [TipoSolicitante, string][]
+              ).map(([v, rot]) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setTipoSolic(v)}
+                  className={cn(
+                    "rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
+                    tipoSolic === v
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card hover:bg-accent"
+                  )}
+                >
+                  {rot}
+                </button>
+              ))}
+            </div>
+
+            {tipoSolic === "servidor" ? (
+              <Combobox
+                options={opcoesSolicitante}
+                value={solicitanteId}
+                onChange={setSolicitanteId}
+                placeholder="Selecione o solicitante"
+                buscarPlaceholder="Buscar por nome ou matrícula…"
+                vazio="Nenhum servidor encontrado."
+              />
+            ) : (
+              <div className="space-y-3">
+                <Select value={unidadeId} onValueChange={setUnidadeId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione a unidade" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={SEM}>Selecione…</SelectItem>
+                    {opcoesUnidade.map((u) => (
+                      <SelectItem key={u.id} value={String(u.id)}>
+                        {u.nome}
+                        {u.sigla ? ` (${u.sigla})` : ""}
+                        {u.ativo ? "" : " — inativa"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <Input
+                    value={solicNome}
+                    onChange={(e) => setSolicNome(e.target.value)}
+                    placeholder="Contato (nome) — opcional"
+                  />
+                  <Input
+                    value={solicContato}
+                    onChange={(e) => setSolicContato(e.target.value)}
+                    placeholder="Telefone — opcional"
+                  />
+                </div>
+              </div>
+            )}
           </FormField>
 
           {/* Campos de classificação/atendimento: recolhidos para agilizar a

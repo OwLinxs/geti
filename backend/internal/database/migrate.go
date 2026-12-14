@@ -21,6 +21,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&models.Categoria{},
 		&models.CampoCategoria{},
 		&models.Setor{},
+		&models.Unidade{},
 		&models.Servidor{},
 		&models.Item{},
 		&models.ItemAtributo{},

@@ -40,6 +40,8 @@ import type {
   ServidorPayload,
   Setor,
   SetorPayload,
+  Unidade,
+  UnidadePayload,
   TermoPayload,
   TermoResponsabilidade,
   Usuario,
@@ -290,6 +292,20 @@ export const setoresApi = {
   atualizar: (id: number, p: SetorPayload) =>
     api.put<Setor>(`/setores/${id}`, p).then((r) => r.data),
   remover: (id: number) => api.delete(`/setores/${id}`).then(() => undefined),
+};
+
+// ===== Unidades (locais de origem dos chamados) =====
+export const unidadesApi = {
+  // apenasAtivas=true filtra desativadas (abertura de chamado).
+  listar: (apenasAtivas = false) =>
+    api
+      .get<Unidade[]>("/unidades", apenasAtivas ? { params: { ativas: 1 } } : undefined)
+      .then((r) => r.data),
+  criar: (p: UnidadePayload) =>
+    api.post<Unidade>("/unidades", p).then((r) => r.data),
+  atualizar: (id: number, p: UnidadePayload) =>
+    api.put<Unidade>(`/unidades/${id}`, p).then((r) => r.data),
+  remover: (id: number) => api.delete(`/unidades/${id}`).then(() => undefined),
 };
 
 // ===== Servidores =====

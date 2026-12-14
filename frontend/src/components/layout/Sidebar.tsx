@@ -10,6 +10,7 @@ import {
   BarChart3,
   Tags,
   Building2,
+  Hospital,
   Users,
   UserCog,
   AlertTriangle,
@@ -48,6 +49,7 @@ const PRINCIPAL: ItemMenu[] = [
 const CADASTROS: ItemMenu[] = [
   { rotulo: "Categorias", para: "/categorias", icone: Tags },
   { rotulo: "Departamentos", para: "/setores", icone: Building2 },
+  { rotulo: "Unidades", para: "/unidades", icone: Hospital },
   { rotulo: "Servidores", para: "/servidores", icone: Users },
   { rotulo: "Fornecedores", para: "/fornecedores", icone: Truck },
   { rotulo: "Contratos", para: "/contratos", icone: ScrollText },

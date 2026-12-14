@@ -13,6 +13,19 @@
     <meta name="apple-mobile-web-app-title" content="SIGE-TI" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
     <title>SIGE-TI — Gestão de Estoque de T.I.</title>
+    <!-- Aplica o tema antes do render para evitar flash de cor. -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("sige-ti-tema");
+          var escuro =
+            t === "escuro" ||
+            (!t &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (escuro) document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
